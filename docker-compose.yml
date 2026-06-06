@@ -10,12 +10,12 @@ services:
       - "8100:8100"
     env_file: .env
     environment:
-      # Containers reach host's localhost via host.docker.internal
+      # On Linux, host.docker.internal is mapped via extra_hosts below
       - OLLAMA_BASE_URL=http://host.docker.internal:11434
       - N8N_WEBHOOK_URL=http://host.docker.internal:5678/webhook/earb-decision
       - PUBLIC_BASE_URL=http://localhost:8100
     extra_hosts:
-      - "host.docker.internal:host-gateway"   # Linux support
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
   # ── n8n ───────────────────────────────────────────────────────────────────
