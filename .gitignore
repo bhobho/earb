@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Database — never commit live data
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment — contains secrets
+.env
+.env.local
+.env.*.local
+
+# n8n runtime data (keep workflow template, not runtime)
+n8n/data/
+
+# Docker volumes (managed by Docker, not git)
+postgres_data/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Pytest
+.pytest_cache/
+htmlcov/
+.coverage

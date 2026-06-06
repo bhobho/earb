@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block heading %}Analytics{% endblock %}
+{% block subheading %}Token usage, cost tracking, and decision statistics{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Reviews</p><p class="mt-1.5 text-3xl font-bold text-slate-900">{{ stats.total_proposals }}</p></div>
+  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Tokens</p><p class="mt-1.5 text-3xl font-bold text-slate-900">{{ '{:,}'.format(stats.total_tokens) }}</p></div>
+  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Cost</p><p class="mt-1.5 text-3xl font-bold text-slate-900">${{ '%.4f'|format(stats.total_cost_usd) }}</p></div>
+  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Avg Cost/Review</p><p class="mt-1.5 text-3xl font-bold text-slate-900">${{ '%.4f'|format(stats.avg_cost_per_proposal) }}</p></div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-4">
+
+  <!-- By agent -->
+  <div class="card">
+    <h2 class="text-sm font-semibold text-slate-900 mb-4">Cost by Agent</h2>
+    {% if stats.by_agent %}
+    <div class="space-y-3">
+      {% for a in stats.by_agent %}
+      <div class="flex items-center gap-3">
+        <div class="w-24 text-xs text-slate-600 font-medium truncate">{{ a.agent.replace('_agent','').replace('_',' ').title() }}</div>
+        <div class="flex-1 bg-slate-100 rounded-full h-2">
+          <div class="bg-brand-500 h-2 rounded-full" style="width:{{ [a.total_cost_usd / (stats.total_cost_usd or 1) * 100, 100]|min|round }}%"></div>
+        </div>
+        <span class="text-xs font-mono text-slate-500 w-20 text-right">${{ '%.5f'|format(a.total_cost_usd) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-slate-400 text-center py-8 text-sm">No data yet</p>
+    {% endif %}
+  </div>
+
+  <!-- By tool -->
+  <div class="card">
+    <h2 class="text-sm font-semibold text-slate-900 mb-4">Tool Call Volume</h2>
+    {% if stats.by_tool %}
+    <div class="space-y-3">
+      {% for t in stats.by_tool %}
+      <div class="flex items-center gap-3">
+        <code class="w-36 text-xs font-mono text-slate-700 truncate">{{ t.tool }}</code>
+        <div class="flex-1 bg-slate-100 rounded-full h-2">
+          {% set max_calls = stats.by_tool|map(attribute='call_count')|max %}
+          <div class="bg-violet-400 h-2 rounded-full" style="width:{{ [t.call_count / (max_calls or 1) * 100, 100]|min|round }}%"></div>
+        </div>
+        <span class="text-xs text-slate-500 w-12 text-right">{{ t.call_count }}×</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-slate-400 text-center py-8 text-sm">No tool calls yet</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Budget health -->
+<div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+  <div class="px-5 py-4 border-b border-slate-100">
+    <h2 class="text-sm font-semibold text-slate-900">Budget Health per Proposal</h2>
+  </div>
+  {% if budget_health %}
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-100">
+        <tr><th class="th">Proposal</th><th class="th">Budget</th><th class="th">Spent</th><th class="th">Usage</th><th class="th">Status</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-50">
+        {% for b in budget_health %}
+        <tr class="hover:bg-slate-50/70">
+          <td class="td">
+            <a href="/ui/proposals/{{ b.proposal_id }}" class="text-brand-600 hover:underline font-mono text-xs">{{ b.proposal_id[:16] }}…</a>
+            <p class="text-xs text-slate-500 mt-0.5">{{ b.title[:40] }}</p>
+          </td>
+          <td class="td font-mono text-xs">${{ '%.2f'|format(b.budget_usd) }}</td>
+          <td class="td font-mono text-xs">${{ '%.5f'|format(b.spent_usd) }}</td>
+          <td class="td">
+            <div class="flex items-center gap-2">
+              <div class="w-20 bg-slate-100 rounded-full h-1.5">
+                <div class="h-1.5 rounded-full {% if b.fraction_used > 1 %}bg-red-500{% elif b.fraction_used > 0.8 %}bg-amber-400{% else %}bg-emerald-400{% endif %}"
+                     style="width:{{ [b.fraction_used * 100, 100]|min|round }}%"></div>
+              </div>
+              <span class="text-xs text-slate-500">{{ (b.fraction_used * 100)|round(1) }}%</span>
+            </div>
+          </td>
+          <td class="td">
+            {% if b.status == 'over_budget' %}
+            <span class="badge badge-reject">Over budget</span>
+            {% else %}
+            <span class="badge badge-approve">OK</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="flex flex-col items-center justify-center py-12 text-slate-400">
+    <p class="text-sm">No proposals with cost data yet</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

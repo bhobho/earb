@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Proposals{% endblock %}
+{% block heading %}All Proposals{% endblock %}
+{% block subheading %}{{ proposals|length }} architecture proposals reviewed{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+  {% if proposals %}
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-100">
+        <tr>
+          <th class="th">Title</th>
+          <th class="th">Proposer</th>
+          <th class="th">Tags</th>
+          <th class="th">Status</th>
+          <th class="th">Decision</th>
+          <th class="th">Tokens</th>
+          <th class="th">Cost</th>
+          <th class="th">Date</th>
+          <th class="th"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-50">
+        {% for p in proposals %}
+        <tr class="hover:bg-slate-50/70 transition-colors">
+          <td class="td font-medium text-slate-800 max-w-xs">
+            <a href="/ui/proposals/{{ p.id }}" class="hover:text-brand-600">
+              {{ p.title[:55] }}{% if p.title|length > 55 %}…{% endif %}
+            </a>
+          </td>
+          <td class="td text-slate-500 text-xs">{{ p.proposer }}</td>
+          <td class="td">
+            <div class="flex flex-wrap gap-1">
+              {% for t in p.get_tags()[:3] %}
+              <span class="text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-mono">{{ t }}</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td class="td"><span id="s-{{ p.id }}"></span><script>document.currentScript.previousElementSibling.innerHTML=statusBadge('{{ p.status }}')</script></td>
+          <td class="td"><span id="d-{{ p.id }}"></span><script>document.currentScript.previousElementSibling.innerHTML=decisionBadge('{{ p.decision }}')</script></td>
+          <td class="td text-slate-500 font-mono text-xs">{{ p.total_tokens }}</td>
+          <td class="td text-slate-500 font-mono text-xs">${{ '%.4f'|format(p.total_cost_usd) }}</td>
+          <td class="td text-slate-400 text-xs">{{ p.created_at.strftime('%b %d, %Y') if p.created_at else '—' }}</td>
+          <td class="td">
+            <a href="/ui/proposals/{{ p.id }}" class="text-brand-600 hover:text-brand-700 text-xs font-medium">View →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="flex flex-col items-center justify-center py-20 text-slate-400">
+    <svg class="w-12 h-12 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+    </svg>
+    <p class="font-medium">No proposals yet</p>
+    <a href="/ui/submit" class="mt-2 text-sm text-brand-600 hover:underline">Submit your first proposal →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

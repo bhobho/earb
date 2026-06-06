@@ -1,0 +1,172 @@
+version: "3.9"
+
+services:
+
+  # ── EARB API ──────────────────────────────────────────────────────────────
+  earb:
+    build: .
+    container_name: earb-api
+    ports:
+      - "8100:8100"
+    env_file: .env
+    environment:
+      # Containers reach host's localhost via host.docker.internal
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - N8N_WEBHOOK_URL=http://host.docker.internal:5678/webhook/earb-decision
+      - PUBLIC_BASE_URL=http://localhost:8100
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # Linux support
+    restart: unless-stopped
+
+  # ── n8n ───────────────────────────────────────────────────────────────────
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: earb-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - WEBHOOK_URL=http://localhost:5678
+      - N8N_BASIC_AUTH_ACTIVE=false
+      - EXECUTIONS_PROCESS=main
+      # Plane + Wiki reachable from n8n container via host.docker.internal
+      - PLANE_BASE_URL=http://host.docker.internal:8083
+      - PLANE_API_KEY=your-plane-api-key
+      - PLANE_WORKSPACE_SLUG=earb
+      - PLANE_PROJECT_ID=your-project-id
+      - WIKI_BASE_URL=http://host.docker.internal:3090
+      - WIKI_API_TOKEN=your-wiki-api-token
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    restart: unless-stopped
+
+  # ── Plane ─────────────────────────────────────────────────────────────────
+  plane-web:
+    image: makeplane/plane-frontend:latest
+    container_name: plane-web
+    ports:
+      - "3080:3000"
+    depends_on:
+      - plane-api
+    restart: unless-stopped
+
+  plane-api:
+    image: makeplane/plane-backend:latest
+    container_name: plane-api
+    command: ./bin/docker-entrypoint-api.sh
+    ports:
+      - "8083:8000"
+    environment:
+      - DATABASE_URL=postgresql://plane:plane@plane-db:5432/plane
+      - REDIS_URL=redis://plane-redis:6379/
+      # Use Redis as Celery broker — avoids needing RabbitMQ
+      - CELERY_BROKER_URL=redis://plane-redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://plane-redis:6379/0
+      - SECRET_KEY=local-dev-secret-key-change-in-prod
+      - DEBUG=0
+      - CORS_ALLOWED_ORIGINS=http://localhost:3080,http://localhost:8083
+      - WEB_URL=http://localhost:3080
+      - DJANGO_SETTINGS_MODULE=plane.settings.production
+    depends_on:
+      plane-db:
+        condition: service_healthy
+      plane-redis:
+        condition: service_started
+    restart: unless-stopped
+
+  plane-migrator:
+    image: makeplane/plane-backend:latest
+    container_name: plane-migrator
+    command: ./bin/docker-entrypoint-migrator.sh
+    environment:
+      - DATABASE_URL=postgresql://plane:plane@plane-db:5432/plane
+      - REDIS_URL=redis://plane-redis:6379/
+      - CELERY_BROKER_URL=redis://plane-redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://plane-redis:6379/0
+      - SECRET_KEY=local-dev-secret-key-change-in-prod
+    depends_on:
+      plane-db:
+        condition: service_healthy
+      plane-redis:
+        condition: service_started
+    restart: on-failure
+
+  plane-worker:
+    image: makeplane/plane-backend:latest
+    container_name: plane-worker
+    command: ./bin/docker-entrypoint-worker.sh
+    environment:
+      - DATABASE_URL=postgresql://plane:plane@plane-db:5432/plane
+      - REDIS_URL=redis://plane-redis:6379/
+      - CELERY_BROKER_URL=redis://plane-redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://plane-redis:6379/0
+      - SECRET_KEY=local-dev-secret-key-change-in-prod
+    depends_on:
+      plane-api:
+        condition: service_started
+      plane-redis:
+        condition: service_started
+    restart: unless-stopped
+
+  plane-db:
+    image: postgres:16-alpine
+    container_name: plane-db
+    environment:
+      - POSTGRES_USER=plane
+      - POSTGRES_PASSWORD=plane
+      - POSTGRES_DB=plane
+    volumes:
+      - plane_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plane"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  plane-redis:
+    image: redis:7-alpine
+    container_name: plane-redis
+    restart: unless-stopped
+
+  # ── Wiki.js ───────────────────────────────────────────────────────────────
+  wiki:
+    image: ghcr.io/requarks/wiki:2
+    container_name: earb-wiki
+    ports:
+      - "3090:3000"
+    environment:
+      - DB_TYPE=postgres
+      - DB_HOST=wiki-db
+      - DB_PORT=5432
+      - DB_USER=wiki
+      - DB_PASS=wiki
+      - DB_NAME=wiki
+    depends_on:
+      wiki-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  wiki-db:
+    image: postgres:16-alpine
+    container_name: wiki-db
+    environment:
+      - POSTGRES_USER=wiki
+      - POSTGRES_PASSWORD=wiki
+      - POSTGRES_DB=wiki
+    volumes:
+      - wiki_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiki"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
+  plane_db_data:
+  wiki_db_data:

@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}Submit Proposal{% endblock %}
+{% block heading %}Submit Architecture Proposal{% endblock %}
+{% block subheading %}Your proposal will be reviewed by 4 AI specialist agents in parallel{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl" x-data="{
+  submitting: false,
+  proposalId: null,
+  streamStarted: false,
+  events: [],
+  decision: null,
+  progress: 0,
+
+  async submit(e) {
+    e.preventDefault();
+    this.submitting = true;
+    this.events = [];
+    this.decision = null;
+    this.progress = 0;
+
+    const form = e.target;
+    const tags = form.tags.value.split(',').map(t=>t.trim()).filter(Boolean);
+    const body = {
+      title: form.title.value,
+      description: form.description.value,
+      proposer: form.proposer.value || 'anonymous',
+      tags: tags,
+      metadata: {},
+      budget_usd: parseFloat(form.budget.value) || 0.50
+    };
+
+    try {
+      const res = await fetch('/api/proposals', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      this.proposalId = data.proposal_id;
+      this.streamStarted = true;
+      this.startStream(data.proposal_id);
+    } catch(err) {
+      showToast('Submission failed: ' + err.message, 'error');
+      this.submitting = false;
+    }
+  },
+
+  startStream(id) {
+    const es = new EventSource('/api/proposals/' + id + '/stream');
+    es.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      if (data.type === 'heartbeat') return;
+      this.events.unshift(data);
+      if (data.progress_pct) this.progress = data.progress_pct;
+      if (data.status === 'completed') {
+        this.decision = data.data;
+        this.submitting = false;
+        es.close();
+        showToast('Review complete: ' + data.data.decision, 'success');
+      }
+      if (data.status === 'failed') {
+        this.submitting = false;
+        es.close();
+        showToast('Review failed: ' + (data.data?.error || 'unknown error'), 'error');
+      }
+    };
+    es.onerror = () => { this.submitting = false; es.close(); };
+  }
+}">
+
+  <!-- Form -->
+  <div class="card mb-6" x-show="!streamStarted">
+    <h2 class="text-sm font-semibold text-slate-900 mb-5">Proposal Details</h2>
+    <form @submit="submit" class="space-y-5">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Title <span class="text-red-500">*</span></label>
+        <input name="title" required placeholder="e.g. Kafka Migration — Replace RabbitMQ with Apache Kafka"
+               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none"/>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Description <span class="text-red-500">*</span></label>
+        <textarea name="description" rows="5" required
+                  placeholder="Describe the proposed architecture change in detail. Include: technology stack, business justification, scope, and any known risks..."
+                  class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none resize-none"></textarea>
+        <p class="text-xs text-slate-400 mt-1">More detail = better analysis from AI specialists</p>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Proposer</label>
+          <input name="proposer" placeholder="team-name or your name"
+                 class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 outline-none"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Budget (USD)</label>
+          <input name="budget" type="number" step="0.01" value="0.50"
+                 class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 outline-none"/>
+          <p class="text-xs text-slate-400 mt-1">Max AI spend for this review</p>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Tags</label>
+        <input name="tags" placeholder="kafka, kubernetes, migration, security"
+               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 outline-none"/>
+        <p class="text-xs text-slate-400 mt-1">Comma-separated tags help agents focus their analysis</p>
+      </div>
+
+      <!-- Example proposals -->
+      <div class="bg-slate-50 rounded-lg p-4 border border-slate-100">
+        <p class="text-xs font-semibold text-slate-600 mb-2">Quick-fill demo scenarios:</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="fillKafka()" class="px-3 py-1 text-xs bg-white border border-slate-200 rounded-md hover:bg-slate-100 text-slate-700">Kafka Migration</button>
+          <button type="button" onclick="fillMicroservices()" class="px-3 py-1 text-xs bg-white border border-slate-200 rounded-md hover:bg-slate-100 text-slate-700">Microservices Split</button>
+          <button type="button" onclick="fillCloud()" class="px-3 py-1 text-xs bg-white border border-slate-200 rounded-md hover:bg-slate-100 text-slate-700">Cloud Migration</button>
+        </div>
+      </div>
+
+      <button type="submit" :disabled="submitting"
+              class="w-full py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 rounded-lg transition-colors flex items-center justify-center gap-2">
+        <svg x-show="submitting" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+        <span x-text="submitting ? 'Agents analyzing...' : 'Submit for EARB Review'"></span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Live stream -->
+  <div x-show="streamStarted" x-cloak>
+
+    <!-- Progress bar -->
+    <div class="card mb-4">
+      <div class="flex items-center justify-between mb-2">
+        <p class="text-sm font-semibold text-slate-800">Review in Progress</p>
+        <span class="text-sm text-slate-500" x-text="progress + '%'"></span>
+      </div>
+      <div class="w-full bg-slate-100 rounded-full h-2">
+        <div class="bg-brand-600 h-2 rounded-full transition-all duration-500" :style="'width:' + progress + '%'"></div>
+      </div>
+      <div class="grid grid-cols-5 gap-1 mt-3">
+        <template x-for="step in ['Validate','Security','Cost','Platform','Compliance','Decision']">
+          <div class="text-center">
+            <div class="w-6 h-6 rounded-full mx-auto mb-1 flex items-center justify-center text-xs font-bold"
+                 :class="progress > 15 ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-400'">✓</div>
+            <p class="text-xs text-slate-500" x-text="step"></p>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- Decision result -->
+    <div x-show="decision" x-cloak class="card mb-4 border-2"
+         :class="decision?.decision==='APPROVE'?'border-emerald-400':decision?.decision==='REJECT'?'border-red-400':'border-amber-400'">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 text-2xl"
+             :class="decision?.decision==='APPROVE'?'bg-emerald-50':decision?.decision==='REJECT'?'bg-red-50':'bg-amber-50'">
+          <span x-text="decision?.decision==='APPROVE'?'✅':decision?.decision==='REJECT'?'❌':'⚠️'"></span>
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <h3 class="font-bold text-slate-900" x-text="'Decision: ' + (decision?.decision || '')"></h3>
+            <span class="text-sm text-slate-500" x-text="decision?.confidence ? '(' + Math.round(decision.confidence*100) + '% confidence)' : ''"></span>
+          </div>
+          <p class="text-sm text-slate-600" x-text="decision?.rationale"></p>
+        </div>
+      </div>
+
+      <template x-if="decision?.conditions?.length">
+        <div class="mt-4">
+          <p class="text-xs font-semibold text-slate-600 uppercase mb-2">Conditions</p>
+          <ul class="space-y-1">
+            <template x-for="c in decision.conditions">
+              <li class="text-sm text-slate-700 flex gap-2"><span class="text-amber-500">•</span><span x-text="c"></span></li>
+            </template>
+          </ul>
+        </div>
+      </template>
+
+      <template x-if="decision?.action_items?.length">
+        <div class="mt-4">
+          <p class="text-xs font-semibold text-slate-600 uppercase mb-2">Action Items</p>
+          <div class="space-y-1">
+            <template x-for="ai in decision.action_items">
+              <div class="flex items-start gap-2 text-sm text-slate-700">
+                <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 flex-shrink-0" x-text="ai.priority || 'MEDIUM'"></span>
+                <span x-text="ai.action"></span>
+                <span class="text-slate-400 text-xs ml-auto flex-shrink-0" x-text="ai.owner"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <div class="mt-4 flex gap-3">
+        <template x-if="decision?.jira_url">
+          <a :href="decision.jira_url" target="_blank" class="text-xs text-brand-600 hover:underline">Jira Issue →</a>
+        </template>
+        <template x-if="decision?.confluence_url">
+          <a :href="decision.confluence_url" target="_blank" class="text-xs text-brand-600 hover:underline">Confluence Page →</a>
+        </template>
+        <a :href="'/ui/proposals/' + proposalId" class="text-xs text-brand-600 hover:underline ml-auto">Full Report →</a>
+      </div>
+
+      <!-- Cost summary -->
+      <template x-if="decision?.cost_summary">
+        <div class="mt-3 pt-3 border-t border-slate-100 flex gap-4 text-xs text-slate-400">
+          <span x-text="'Tokens: ' + (decision.cost_summary.total_tokens || 0)"></span>
+          <span x-text="'Cost: $' + (decision.cost_summary.total_cost_usd || 0).toFixed(5)"></span>
+          <span x-text="'Mode: ' + (decision.cost_summary.mode || 'normal')"></span>
+        </div>
+      </template>
+    </div>
+
+    <!-- Live event log -->
+    <div class="card">
+      <h3 class="text-sm font-semibold text-slate-900 mb-3">Live Agent Log</h3>
+      <div class="space-y-2 max-h-80 overflow-y-auto">
+        <template x-for="evt in events" :key="evt.timestamp">
+          <div class="flex items-start gap-3 text-xs py-2 border-b border-slate-50">
+            <span class="font-mono text-slate-400 flex-shrink-0" x-text="evt.timestamp?.substring(11,19)"></span>
+            <span class="px-1.5 py-0.5 rounded font-medium flex-shrink-0"
+                  :class="{'bg-blue-100 text-blue-700':evt.status==='analyzing','bg-emerald-100 text-emerald-700':evt.status==='completed','bg-red-100 text-red-700':evt.status==='failed','bg-slate-100 text-slate-600':true}"
+                  x-text="evt.step"></span>
+            <span class="text-slate-600" x-text="evt.message"></span>
+          </div>
+        </template>
+        <template x-if="events.length === 0">
+          <p class="text-slate-400 text-center py-4">Waiting for agent updates...</p>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function fillKafka() {
+  document.querySelector('[name=title]').value = 'Kafka Migration — Replace RabbitMQ with Apache Kafka';
+  document.querySelector('[name=description]').value = 'Migrate our event streaming infrastructure from RabbitMQ 3.12 to Apache Kafka 3.6 on Kubernetes. The migration targets 50,000 TPS with multi-consumer replay, Schema Registry for data governance, and Kafka Connect for CDC pipelines. Current RabbitMQ handles 5,000 TPS with message loss under load.';
+  document.querySelector('[name=proposer]').value = 'platform-team';
+  document.querySelector('[name=tags]').value = 'kafka, kubernetes, messaging, migration, cdc';
+}
+function fillMicroservices() {
+  document.querySelector('[name=title]').value = 'Decompose Monolith — Extract Payment Service as Microservice';
+  document.querySelector('[name=description]').value = 'Extract the payment processing module from our Django monolith into a standalone FastAPI microservice. The service will handle $2M daily transaction volume, require PCI-DSS compliance, and communicate via gRPC with the core platform. Deployment on Kubernetes with separate PostgreSQL instance.';
+  document.querySelector('[name=proposer]').value = 'engineering-team';
+  document.querySelector('[name=tags]').value = 'microservices, payment, pci-dss, grpc, kubernetes';
+}
+function fillCloud() {
+  document.querySelector('[name=title]').value = 'Cloud Migration — Move On-Prem Data Warehouse to Snowflake';
+  document.querySelector('[name=description]').value = 'Migrate 50TB data warehouse from on-premises Oracle to Snowflake. Migration includes 200+ ETL pipelines, real-time dashboards for 500 users, and compliance requirements for GDPR and SOC2. Estimated 6-month migration timeline with parallel-run period.';
+  document.querySelector('[name=proposer]').value = 'data-team';
+  document.querySelector('[name=tags]').value = 'snowflake, data-warehouse, migration, gdpr, soc2';
+}
+</script>
+{% endblock %}
