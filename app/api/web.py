@@ -91,11 +91,25 @@ async def analytics_page(request: Request):
     async with httpx.AsyncClient(base_url="http://localhost:8100") as client:
         try:
             stats = (await client.get("/api/analytics/summary")).json()
-            budget_health = (await client.get("/api/analytics/budget-health")).json()
+            geo = (await client.get("/api/analytics/geo")).json()
         except Exception:
             stats = {"total_proposals": 0, "decisions": {}, "total_cost_usd": 0,
                      "avg_cost_per_proposal": 0, "total_tokens": 0, "by_agent": [], "by_tool": []}
-            budget_health = []
+            geo = {"by_country": [], "by_city": [], "points": []}
     return templates.TemplateResponse(request, "analytics.html", {
-        "page": "analytics", "stats": stats, "budget_health": budget_health,
+        "page": "analytics", "stats": stats, "geo": geo,
+    })
+
+
+@router.get("/ui/architecture", response_class=HTMLResponse)
+async def architecture_page(request: Request):
+    return templates.TemplateResponse(request, "architecture.html", {
+        "page": "architecture"
+    })
+
+
+@router.get("/ui/api-docs", response_class=HTMLResponse)
+async def api_docs_page(request: Request):
+    return templates.TemplateResponse(request, "api_docs.html", {
+        "page": "api-docs"
     })

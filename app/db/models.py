@@ -57,6 +57,15 @@ class ProposalModel(Base):
     budget_usd      = Column(Float, default=0.50)
     total_cost_usd  = Column(Float, default=0.0)
     total_tokens    = Column(Integer, default=0)
+    # Geolocation — captured at submission time
+    proposer_ip       = Column(String, nullable=True)
+    proposer_country  = Column(String, nullable=True)
+    proposer_city     = Column(String, nullable=True)
+    proposer_lat      = Column(Float,  nullable=True)
+    proposer_lon      = Column(Float,  nullable=True)
+    # Integration references — populated after n8n fanout
+    confluence_page_id  = Column(String, nullable=True)  # Wiki.js page id
+    confluence_page_url = Column(String, nullable=True)  # direct link
     created_at      = Column(DateTime(timezone=True), default=_now)
     updated_at      = Column(DateTime(timezone=True), default=_now, onupdate=_now)
     completed_at    = Column(DateTime(timezone=True), nullable=True)

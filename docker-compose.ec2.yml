@@ -1,0 +1,29 @@
+# EC2 production overrides
+# Usage: docker compose -f docker-compose.yml -f docker-compose.ec2.yml up -d
+#
+# Run setup-ec2.sh first to inject YOUR_EC2_IP into this file.
+
+services:
+
+  earb:
+    environment:
+      # On EC2: EARB runs on host, n8n runs in Docker
+      # EARB reaches n8n via localhost (n8n port is exposed to host)
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - N8N_WEBHOOK_URL=http://localhost:5678/webhook/earb-decision
+      - PUBLIC_BASE_URL=http://YOUR_EC2_IP:8100
+    restart: always
+
+  n8n:
+    environment:
+      # n8n needs its public EC2 URL for webhook registration
+      - WEBHOOK_URL=http://YOUR_EC2_IP:5678
+      # Wiki.js is in same Docker network — use service name
+      - WIKI_BASE_URL=http://wiki:3000
+    restart: always
+
+  wiki:
+    restart: always
+
+  wiki-db:
+    restart: always

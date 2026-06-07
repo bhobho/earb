@@ -61,10 +61,7 @@ def proposal_cost(proposal_id: str):
 
 @router.get("/budget-health")
 def budget_health(db: Session = Depends(get_db)):
-    """Overview of proposals that exceeded or approached their budget."""
-    proposals = db.query(ProposalModel).filter(
-        ProposalModel.total_cost_usd > 0
-    ).all()
+    proposals = db.query(ProposalModel).filter(ProposalModel.total_cost_usd > 0).all()
     return [
         {
             "proposal_id":   p.id,
@@ -76,3 +73,42 @@ def budget_health(db: Session = Depends(get_db)):
         }
         for p in proposals
     ]
+
+
+@router.get("/geo")
+def geo_analytics(db: Session = Depends(get_db)):
+    """Geolocation breakdown of proposal submissions."""
+    by_country = (
+        db.query(ProposalModel.proposer_country, func.count().label("count"))
+        .filter(ProposalModel.proposer_country.isnot(None))
+        .group_by(ProposalModel.proposer_country)
+        .order_by(func.count().desc())
+        .all()
+    )
+    by_city = (
+        db.query(ProposalModel.proposer_city, ProposalModel.proposer_country,
+                 func.count().label("count"))
+        .filter(ProposalModel.proposer_city.isnot(None))
+        .group_by(ProposalModel.proposer_city, ProposalModel.proposer_country)
+        .order_by(func.count().desc())
+        .limit(10)
+        .all()
+    )
+    # Points for map
+    points = (
+        db.query(ProposalModel.proposer_lat, ProposalModel.proposer_lon,
+                 ProposalModel.proposer_city, ProposalModel.proposer_country,
+                 ProposalModel.title, ProposalModel.decision)
+        .filter(ProposalModel.proposer_lat.isnot(None))
+        .all()
+    )
+    return {
+        "by_country": [{"country": c or "Unknown", "count": n} for c, n in by_country],
+        "by_city":    [{"city": ci or "Unknown", "country": co or "", "count": n}
+                       for ci, co, n in by_city],
+        "points":     [
+            {"lat": lat, "lon": lon, "city": ci, "country": co,
+             "title": t[:40], "decision": d}
+            for lat, lon, ci, co, t, d in points
+        ],
+    }

@@ -148,7 +148,7 @@ class CoordinatorAgent(BaseAgent):
             ),
         }
 
-        jira_url = confluence_url = plane_url = wiki_url = ""
+        wiki_url = ""
 
         if settings.n8n_enabled:
             # ── Route through n8n for Plane + Wiki.js fanout ──────────────
@@ -156,38 +156,27 @@ class CoordinatorAgent(BaseAgent):
             n8n_result = await self._use_tool("n8n_fanout", fanout_payload, proposal_id)
 
             if n8n_result.get("success"):
-                plane_url = n8n_result.get("plane_issue", {}).get("url", "")
-                wiki_url  = n8n_result.get("wiki_page",  {}).get("url", "")
-                log.info("coordinator.n8n_fanout_done",
-                         plane_url=plane_url, wiki_url=wiki_url)
+                wiki_page   = n8n_result.get("wiki_page", {})
+                wiki_url    = wiki_page.get("url", "")
+                fanout_payload["confluence_page_id"]  = wiki_page.get("id", "")
+                fanout_payload["confluence_page_url"] = wiki_url
+                log.info("coordinator.n8n_fanout_done", wiki_url=wiki_url)
             else:
                 log.warning("coordinator.n8n_fanout_failed",
                             error=n8n_result.get("error"))
-                # Fall back to direct integrations
-                await self._direct_integrations(
-                    payload, final_decision, final_output,
-                    conditions, proposal_id, agent_outputs
-                )
-        else:
-            # ── Direct integrations (legacy path) ─────────────────────────
-            jira_url, confluence_url = await self._direct_integrations(
-                payload, final_decision, final_output,
-                conditions, proposal_id, agent_outputs
-            )
 
-        # Persist final decision (always, regardless of integration path)
+        # Persist final decision to DB
         await self._use_tool("store_decision", {
-            "proposal_id":    proposal_id,
-            "decision":       final_decision,
-            "rationale":      final_output.get("rationale", ""),
-            "conditions":     conditions,
-            "action_items":   action_items,
-            "total_cost_usd": budget.total_cost,
-            "total_tokens":   budget.total_tokens,
+            "proposal_id":         proposal_id,
+            "decision":            final_decision,
+            "rationale":           final_output.get("rationale", ""),
+            "conditions":          conditions,
+            "action_items":        action_items,
+            "confluence_page_id":  fanout_payload.get("confluence_page_id", ""),
+            "confluence_page_url": fanout_payload.get("confluence_page_url", ""),
         }, proposal_id)
 
-        cost_usd = sum(r.cost_usd for r in budget.records if r.source_name == self.name)
-        self._persist_output(proposal_id, model, in_tok, out_tok, cost_usd, lat_ms,
+        self._persist_output(proposal_id, model, in_tok, out_tok, 0.0, lat_ms,
                              final_output, final_decision)
 
         await self._publish("system", "workflow_complete", proposal_id, {
@@ -197,64 +186,15 @@ class CoordinatorAgent(BaseAgent):
         return AgentResult(
             agent_name=self.name, model=model,
             input_tokens=in_tok, output_tokens=out_tok,
-            cost_usd=cost_usd, latency_ms=lat_ms,
+            cost_usd=0.0, latency_ms=lat_ms,
             output={
                 **final_output,
                 "decision":           final_decision,
                 "specialist_results": {k: v.output for k, v in agent_outputs.items()},
-                "cost_summary":       budget.summary(),
-                "jira_url":           jira_url,
-                "confluence_url":     confluence_url,
-                "plane_url":          plane_url,
                 "wiki_url":           wiki_url,
             },
             verdict=final_decision,
         )
-
-    async def _direct_integrations(
-        self,
-        payload: dict,
-        final_decision: str,
-        final_output: dict,
-        conditions: list,
-        proposal_id: str,
-        agent_outputs: dict[str, AgentResult],
-    ) -> tuple[str, str]:
-        """Legacy direct integration path (Jira + Confluence + Slack)."""
-        jira_url = confluence_url = ""
-
-        if final_decision in (Decision.REJECT, Decision.CONDITIONAL_APPROVAL):
-            jira_result = await self._use_tool("create_jira_issue", {
-                "title":       f"EARB Action: {payload.get('title')}",
-                "description": f"Decision: {final_decision}\n\nRationale: {final_output.get('rationale', '')}\n\nConditions: {conditions}",
-                "issue_type":  "Task",
-                "priority":    "High" if final_decision == Decision.REJECT else "Medium",
-                "labels":      ["earb", "architecture-review"],
-                "proposal_id": proposal_id,
-            }, proposal_id)
-            jira_url = jira_result.get("issue_url", "")
-
-        conf_result = await self._use_tool("update_confluence_page", {
-            "page_title":  f"EARB Decision — {payload.get('title')}",
-            "proposal_id": proposal_id,
-            "decision":    final_decision,
-            "content":     self._format_decision_record(
-                payload, final_output, agent_outputs, final_decision
-            ),
-        }, proposal_id)
-        confluence_url = conf_result.get("page_url", "")
-
-        await self._use_tool("send_slack_message", {
-            "proposal_id":    proposal_id,
-            "title":          payload.get("title"),
-            "decision":       final_decision,
-            "rationale":      final_output.get("rationale", ""),
-            "conditions":     conditions,
-            "jira_url":       jira_url,
-            "confluence_url": confluence_url,
-        }, proposal_id)
-
-        return jira_url, confluence_url
 
     def _calc_weighted_score(self, agent_outputs: dict[str, AgentResult]) -> float:
         total_weight = 0.0

@@ -1,0 +1,169 @@
+{
+  "name": "EARB Fetch Issues from Plane",
+  "nodes": [
+
+    {
+      "id": "node-webhook",
+      "name": "EARB Fetch Issues Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "parameters": {
+        "path": "earb-fetch-issues",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "earb-fetch-issues-webhook"
+    },
+
+    {
+      "id": "node-branch",
+      "name": "Has Specific Issue ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 300],
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue":  "={{ $json.plane_issue_id }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty" }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+
+    {
+      "id": "node-fetch-one",
+      "name": "Fetch Single Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 160],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://plane-api:8000/api/v1/workspaces/{{ $env.PLANE_WORKSPACE_SLUG }}/projects/{{ $env.PLANE_PROJECT_ID }}/issues/{{ $json.plane_issue_id }}/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-API-Key", "value": "={{ $env.PLANE_API_KEY }}" }
+          ]
+        },
+        "options": {}
+      }
+    },
+
+    {
+      "id": "node-fetch-all",
+      "name": "Fetch Issues by Label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 440],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://plane-api:8000/api/v1/workspaces/{{ $env.PLANE_WORKSPACE_SLUG }}/projects/{{ $env.PLANE_PROJECT_ID }}/issues/?label=earb&search={{ $json.proposal_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-API-Key", "value": "={{ $env.PLANE_API_KEY }}" }
+          ]
+        },
+        "options": {}
+      }
+    },
+
+    {
+      "id": "node-format-one",
+      "name": "Format Single Issue",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [920, 160],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "issues",
+              "value": "={{ [{ id: $json.id, sequence_id: 'EARB-' + $json.sequence_id, title: $json.name, priority: $json.priority, state: $json.state_detail?.name ?? 'Unknown', state_color: $json.state_detail?.color ?? '#94a3b8', assignees: ($json.assignees ?? []).map(a => a.display_name ?? a.email ?? 'Unknown'), url: 'http://localhost:3080/earb/projects/' + $env.PLANE_PROJECT_ID + '/issues/' + $json.id, created_at: $json.created_at }] }}",
+              "type": "array"
+            },
+            { "id": "f2", "name": "success", "value": true, "type": "boolean" }
+          ]
+        }
+      }
+    },
+
+    {
+      "id": "node-format-all",
+      "name": "Format Issue List",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [920, 440],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f3",
+              "name": "issues",
+              "value": "={{ ($json.results ?? []).map(i => ({ id: i.id, sequence_id: 'EARB-' + i.sequence_id, title: i.name, priority: i.priority, state: i.state_detail?.name ?? 'Unknown', state_color: i.state_detail?.color ?? '#94a3b8', assignees: (i.assignees ?? []).map(a => a.display_name ?? a.email ?? 'Unknown'), url: 'http://localhost:3080/earb/projects/' + $env.PLANE_PROJECT_ID + '/issues/' + i.id, created_at: i.created_at })) }}",
+              "type": "array"
+            },
+            { "id": "f4", "name": "success", "value": true, "type": "boolean" }
+          ]
+        }
+      }
+    },
+
+    {
+      "id": "node-merge",
+      "name": "Merge Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1160, 300],
+      "parameters": { "mode": "chooseBranch", "chooseBranch": { "mode": "waitForAll" }, "numberInputs": 2 }
+    },
+
+    {
+      "id": "node-respond",
+      "name": "Respond to EARB",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1380, 300],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": { "responseCode": 200 }
+      }
+    }
+
+  ],
+
+  "connections": {
+    "EARB Fetch Issues Webhook": {
+      "main": [[{ "node": "Has Specific Issue ID?", "type": "main", "index": 0 }]]
+    },
+    "Has Specific Issue ID?": {
+      "main": [
+        [{ "node": "Fetch Single Issue",   "type": "main", "index": 0 }],
+        [{ "node": "Fetch Issues by Label", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Single Issue":    { "main": [[{ "node": "Format Single Issue", "type": "main", "index": 0 }]] },
+    "Fetch Issues by Label": { "main": [[{ "node": "Format Issue List",   "type": "main", "index": 0 }]] },
+    "Format Single Issue":   { "main": [[{ "node": "Merge Results", "type": "main", "index": 0 }]] },
+    "Format Issue List":     { "main": [[{ "node": "Merge Results", "type": "main", "index": 1 }]] },
+    "Merge Results":         { "main": [[{ "node": "Respond to EARB", "type": "main", "index": 0 }]] }
+  },
+
+  "active": true,
+  "settings": { "executionOrder": "v1", "saveManualExecutions": true },
+  "meta": {
+    "description": "Fetches Plane issues linked to an EARB proposal. Routes to single-issue fetch if issue ID is known, or searches by proposal_id label."
+  },
+  "tags": ["earb", "plane", "issues"]
+}

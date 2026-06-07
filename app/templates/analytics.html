@@ -1,105 +1,111 @@
 {% extends "base.html" %}
 {% block title %}Analytics{% endblock %}
 {% block heading %}Analytics{% endblock %}
-{% block subheading %}Token usage, cost tracking, and decision statistics{% endblock %}
+{% block subheading %}Proposal volume, geolocation distribution, and decision patterns{% endblock %}
 
 {% block content %}
-<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Reviews</p><p class="mt-1.5 text-3xl font-bold text-slate-900">{{ stats.total_proposals }}</p></div>
-  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Tokens</p><p class="mt-1.5 text-3xl font-bold text-slate-900">{{ '{:,}'.format(stats.total_tokens) }}</p></div>
-  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Cost</p><p class="mt-1.5 text-3xl font-bold text-slate-900">${{ '%.4f'|format(stats.total_cost_usd) }}</p></div>
-  <div class="card"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Avg Cost/Review</p><p class="mt-1.5 text-3xl font-bold text-slate-900">${{ '%.4f'|format(stats.avg_cost_per_proposal) }}</p></div>
+
+<!-- Key stats -->
+<div class="grid grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
+  <div class="card">
+    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Reviews</p>
+    <p class="mt-1.5 text-3xl font-bold text-slate-900">{{ stats.total_proposals }}</p>
+  </div>
+  <div class="card">
+    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Approved</p>
+    <p class="mt-1.5 text-3xl font-bold text-emerald-600">{{ stats.decisions.get('APPROVE', 0) }}</p>
+  </div>
+  <div class="card">
+    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rejected</p>
+    <p class="mt-1.5 text-3xl font-bold text-red-600">{{ stats.decisions.get('REJECT', 0) }}</p>
+  </div>
 </div>
 
+<!-- Geographic distribution -->
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-4">
 
-  <!-- By agent -->
-  <div class="card">
-    <h2 class="text-sm font-semibold text-slate-900 mb-4">Cost by Agent</h2>
-    {% if stats.by_agent %}
-    <div class="space-y-3">
-      {% for a in stats.by_agent %}
-      <div class="flex items-center gap-3">
-        <div class="w-24 text-xs text-slate-600 font-medium truncate">{{ a.agent.replace('_agent','').replace('_',' ').title() }}</div>
-        <div class="flex-1 bg-slate-100 rounded-full h-2">
-          <div class="bg-brand-500 h-2 rounded-full" style="width:{{ [a.total_cost_usd / (stats.total_cost_usd or 1) * 100, 100]|min|round }}%"></div>
-        </div>
-        <span class="text-xs font-mono text-slate-500 w-20 text-right">${{ '%.5f'|format(a.total_cost_usd) }}</span>
+  <!-- By country -->
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20H7m6 0a9 9 0 110-18 9 9 0 0110 18z"/>
+        </svg>
+        Submissions by Country
+      </h2>
+    </div>
+    {% if geo.by_country %}
+    <div class="divide-y divide-slate-50 max-h-72 overflow-y-auto">
+      {% for c in geo.by_country %}
+      <div class="px-5 py-3 flex items-center justify-between hover:bg-slate-50">
+        <span class="text-sm text-slate-700 font-medium">{{ c.country or 'Unknown' }}</span>
+        <span class="text-sm font-bold text-brand-600">{{ c.count }}</span>
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <p class="text-slate-400 text-center py-8 text-sm">No data yet</p>
+    <div class="flex items-center justify-center py-8 text-slate-400">
+      <p class="text-sm">No geographic data yet</p>
+    </div>
     {% endif %}
   </div>
 
-  <!-- By tool -->
-  <div class="card">
-    <h2 class="text-sm font-semibold text-slate-900 mb-4">Tool Call Volume</h2>
-    {% if stats.by_tool %}
-    <div class="space-y-3">
-      {% for t in stats.by_tool %}
-      <div class="flex items-center gap-3">
-        <code class="w-36 text-xs font-mono text-slate-700 truncate">{{ t.tool }}</code>
-        <div class="flex-1 bg-slate-100 rounded-full h-2">
-          {% set max_calls = stats.by_tool|map(attribute='call_count')|max %}
-          <div class="bg-violet-400 h-2 rounded-full" style="width:{{ [t.call_count / (max_calls or 1) * 100, 100]|min|round }}%"></div>
+  <!-- By city -->
+  <div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+        <svg class="w-4 h-4 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5.5m0 0h-5m5 0a2.5 2.5 0 01-5 0m5 0a2.5 2.5 0 00-5 0m-5 0H2"/>
+        </svg>
+        Top Cities
+      </h2>
+    </div>
+    {% if geo.by_city %}
+    <div class="divide-y divide-slate-50 max-h-72 overflow-y-auto">
+      {% for c in geo.by_city %}
+      <div class="px-5 py-3 hover:bg-slate-50">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm font-medium text-slate-900">{{ c.city or 'Unknown' }}</p>
+            <p class="text-xs text-slate-400">{{ c.country or '—' }}</p>
+          </div>
+          <span class="text-sm font-bold text-violet-600">{{ c.count }}</span>
         </div>
-        <span class="text-xs text-slate-500 w-12 text-right">{{ t.call_count }}×</span>
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <p class="text-slate-400 text-center py-8 text-sm">No tool calls yet</p>
+    <div class="flex items-center justify-center py-8 text-slate-400">
+      <p class="text-sm">No city data yet</p>
+    </div>
     {% endif %}
   </div>
+
 </div>
 
-<!-- Budget health -->
+<!-- Decision distribution -->
 <div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
   <div class="px-5 py-4 border-b border-slate-100">
-    <h2 class="text-sm font-semibold text-slate-900">Budget Health per Proposal</h2>
+    <h2 class="text-sm font-semibold text-slate-900">Decision Breakdown</h2>
   </div>
-  {% if budget_health %}
-  <div class="overflow-x-auto">
-    <table class="w-full">
-      <thead class="bg-slate-50 border-b border-slate-100">
-        <tr><th class="th">Proposal</th><th class="th">Budget</th><th class="th">Spent</th><th class="th">Usage</th><th class="th">Status</th></tr>
-      </thead>
-      <tbody class="divide-y divide-slate-50">
-        {% for b in budget_health %}
-        <tr class="hover:bg-slate-50/70">
-          <td class="td">
-            <a href="/ui/proposals/{{ b.proposal_id }}" class="text-brand-600 hover:underline font-mono text-xs">{{ b.proposal_id[:16] }}…</a>
-            <p class="text-xs text-slate-500 mt-0.5">{{ b.title[:40] }}</p>
-          </td>
-          <td class="td font-mono text-xs">${{ '%.2f'|format(b.budget_usd) }}</td>
-          <td class="td font-mono text-xs">${{ '%.5f'|format(b.spent_usd) }}</td>
-          <td class="td">
-            <div class="flex items-center gap-2">
-              <div class="w-20 bg-slate-100 rounded-full h-1.5">
-                <div class="h-1.5 rounded-full {% if b.fraction_used > 1 %}bg-red-500{% elif b.fraction_used > 0.8 %}bg-amber-400{% else %}bg-emerald-400{% endif %}"
-                     style="width:{{ [b.fraction_used * 100, 100]|min|round }}%"></div>
-              </div>
-              <span class="text-xs text-slate-500">{{ (b.fraction_used * 100)|round(1) }}%</span>
-            </div>
-          </td>
-          <td class="td">
-            {% if b.status == 'over_budget' %}
-            <span class="badge badge-reject">Over budget</span>
-            {% else %}
-            <span class="badge badge-approve">OK</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-5">
+    <div class="text-center">
+      <div class="text-3xl font-bold text-emerald-600">{{ stats.decisions.get('APPROVE', 0) }}</div>
+      <p class="text-xs text-slate-500 mt-2">Approved</p>
+    </div>
+    <div class="text-center">
+      <div class="text-3xl font-bold text-red-600">{{ stats.decisions.get('REJECT', 0) }}</div>
+      <p class="text-xs text-slate-500 mt-2">Rejected</p>
+    </div>
+    <div class="text-center">
+      <div class="text-3xl font-bold text-amber-600">{{ stats.decisions.get('CONDITIONAL_APPROVAL', 0) }}</div>
+      <p class="text-xs text-slate-500 mt-2">Conditional</p>
+    </div>
+    <div class="text-center">
+      <div class="text-3xl font-bold text-slate-500">{{ stats.decisions.get('PENDING', 0) }}</div>
+      <p class="text-xs text-slate-500 mt-2">Pending</p>
+    </div>
   </div>
-  {% else %}
-  <div class="flex flex-col items-center justify-center py-12 text-slate-400">
-    <p class="text-sm">No proposals with cost data yet</p>
-  </div>
-  {% endif %}
 </div>
+
 {% endblock %}

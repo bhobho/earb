@@ -38,12 +38,6 @@ class Settings(BaseSettings):
     n8n_webhook_url: str = "http://localhost:5678/webhook/earb-decision"
     n8n_timeout_seconds: int = 30
 
-    # Plane (via n8n)
-    plane_base_url: str = "http://localhost:8083"
-    plane_api_key: str = "stub"
-    plane_workspace_slug: str = "earb"
-    plane_project_id: str = "stub"
-
     # Wiki.js (via n8n)
     wiki_base_url: str = "http://localhost:3090"
     wiki_api_token: str = "stub"

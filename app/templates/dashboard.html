@@ -4,70 +4,74 @@
 {% block subheading %}Overview of all architecture reviews and agent activity{% endblock %}
 
 {% block content %}
-<!-- Stat cards -->
-<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-  <div class="card">
-    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Proposals</p>
-    <p class="mt-1.5 text-3xl font-bold text-slate-900">{{ stats.total_proposals }}</p>
-    <p class="mt-2 text-xs text-slate-400">All time</p>
-  </div>
-  <div class="card">
-    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Approved</p>
-    <p class="mt-1.5 text-3xl font-bold text-emerald-600">{{ stats.decisions.get('APPROVE', 0) }}</p>
-    <p class="mt-2 text-xs text-slate-400">{{ stats.decisions.get('CONDITIONAL_APPROVAL', 0) }} conditional</p>
-  </div>
-  <div class="card">
-    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rejected</p>
-    <p class="mt-1.5 text-3xl font-bold text-red-600">{{ stats.decisions.get('REJECT', 0) }}</p>
-    <p class="mt-2 text-xs text-slate-400">Hard blocks</p>
-  </div>
-  <div class="card">
-    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total AI Cost</p>
-    <p class="mt-1.5 text-3xl font-bold text-slate-900">${{ '%.4f'|format(stats.total_cost_usd) }}</p>
-    <p class="mt-2 text-xs text-slate-400">avg ${{ '%.4f'|format(stats.avg_cost_per_proposal) }}/review</p>
-  </div>
-</div>
 
-<!-- Charts + recent -->
-<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6">
-  <div class="xl:col-span-2 card">
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-sm font-semibold text-slate-900">Decision Distribution</h2>
+<!-- Stat cards + chart side by side -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
+
+  <!-- Left: stat cards stacked -->
+  <div class="flex flex-col gap-4">
+    <div class="card flex items-center gap-4">
+      <div class="w-10 h-10 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Proposals</p>
+        <p class="text-2xl font-bold text-slate-900 mt-0.5">{{ stats.total_proposals }}</p>
+      </div>
     </div>
+    <div class="card flex items-center gap-4">
+      <div class="w-10 h-10 bg-emerald-50 rounded-lg flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Approved</p>
+        <p class="text-2xl font-bold text-emerald-600 mt-0.5">{{ stats.decisions.get('APPROVE', 0) }}</p>
+        <p class="text-xs text-slate-400 mt-0.5">{{ stats.decisions.get('CONDITIONAL_APPROVAL', 0) }} conditional</p>
+      </div>
+    </div>
+    <div class="card flex items-center gap-4">
+      <div class="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rejected</p>
+        <p class="text-2xl font-bold text-red-600 mt-0.5">{{ stats.decisions.get('REJECT', 0) }}</p>
+        <p class="text-xs text-slate-400 mt-0.5">Hard blocks</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: chart (spans 2 cols) -->
+  <div class="xl:col-span-2 card flex flex-col justify-center">
+    <h2 class="text-sm font-semibold text-slate-900 mb-3">Decision Distribution</h2>
     {% if stats.total_proposals > 0 %}
-    <canvas id="decisionsChart" height="100"></canvas>
+    <div class="flex justify-center items-center">
+      <div style="width:220px;height:220px;">
+        <canvas id="decisionsChart"></canvas>
+      </div>
+    </div>
     {% else %}
-    <div class="flex flex-col items-center justify-center h-28 text-slate-400">
+    <div class="flex flex-col items-center justify-center h-40 text-slate-400">
+      <svg class="w-10 h-10 mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
+      </svg>
       <p class="text-sm">No proposals yet — submit one to get started</p>
     </div>
     {% endif %}
   </div>
 
-  <div class="card">
-    <h2 class="text-sm font-semibold text-slate-900 mb-4">Cost by Agent</h2>
-    {% if stats.by_agent %}
-    <div class="space-y-3">
-      {% for a in stats.by_agent %}
-      <div>
-        <div class="flex justify-between text-xs mb-1">
-          <span class="text-slate-600 font-medium">{{ a.agent.replace('_agent','').replace('_',' ').title() }}</span>
-          <span class="text-slate-500">${{ '%.5f'|format(a.total_cost_usd) }}</span>
-        </div>
-        <div class="w-full bg-slate-100 rounded-full h-1.5">
-          <div class="bg-brand-500 h-1.5 rounded-full" style="width:{{ [a.total_cost_usd / (stats.total_cost_usd or 1) * 100, 100]|min|round }}%"></div>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p class="text-sm text-slate-400 text-center py-6">No agent data yet</p>
-    {% endif %}
-  </div>
 </div>
 
 <!-- Recent proposals -->
 <div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
-  <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+  <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100">
     <h2 class="text-sm font-semibold text-slate-900">Recent Proposals</h2>
     <a href="/ui/proposals" class="text-xs text-brand-600 hover:text-brand-700 font-medium">View all →</a>
   </div>
@@ -75,28 +79,58 @@
   <div class="overflow-x-auto">
     <table class="w-full">
       <thead class="bg-slate-50 border-b border-slate-100">
-        <tr><th class="th">Title</th><th class="th">Proposer</th><th class="th">Status</th><th class="th">Decision</th><th class="th">Cost</th><th class="th">Submitted</th><th class="th"></th></tr>
+        <tr>
+          <th class="th">Title</th>
+          <th class="th">Proposer</th>
+          <th class="th">Status</th>
+          <th class="th">Decision</th>
+          <th class="th">Submitted</th>
+          <th class="th"></th>
+        </tr>
       </thead>
       <tbody class="divide-y divide-slate-50">
         {% for p in recent %}
         <tr class="hover:bg-slate-50/70 transition-colors">
           <td class="td font-medium text-slate-800">{{ p.title[:50] }}{% if p.title|length > 50 %}…{% endif %}</td>
-          <td class="td text-slate-500">{{ p.proposer }}</td>
-          <td class="td"><span id="status-{{ p.id }}"></span><script>document.currentScript.previousElementSibling.innerHTML=statusBadge('{{ p.status }}')</script></td>
-          <td class="td"><span id="dec-{{ p.id }}"></span><script>document.currentScript.previousElementSibling.innerHTML=decisionBadge('{{ p.decision }}')</script></td>
-          <td class="td text-slate-500 font-mono text-xs">${{ '%.4f'|format(p.total_cost_usd) }}</td>
+          <td class="td text-slate-500 text-xs">{{ p.proposer }}</td>
+          <td class="td">
+            {% if p.status == 'completed' %}
+              <span class="badge badge-approve">Completed</span>
+            {% elif p.status == 'failed' %}
+              <span class="badge badge-reject">Failed</span>
+            {% elif p.status in ['analyzing','validating','aggregating','actioning'] %}
+              <span class="badge badge-analyzing">{{ p.status | title }}</span>
+            {% else %}
+              <span class="badge badge-pending">{{ p.status | title }}</span>
+            {% endif %}
+          </td>
+          <td class="td">
+            {% if p.decision == 'APPROVE' %}
+              <span class="badge badge-approve">✅ Approved</span>
+            {% elif p.decision == 'REJECT' %}
+              <span class="badge badge-reject">❌ Rejected</span>
+            {% elif p.decision == 'CONDITIONAL_APPROVAL' %}
+              <span class="badge badge-conditional">⚠️ Conditional</span>
+            {% else %}
+              <span class="badge badge-pending">Pending</span>
+            {% endif %}
+          </td>
           <td class="td text-slate-400 text-xs">{{ p.created_at[:10] if p.created_at else '—' }}</td>
-          <td class="td"><a href="/ui/proposals/{{ p.id }}" class="text-brand-600 hover:text-brand-700 text-xs font-medium">View →</a></td>
+          <td class="td">
+            <a href="/ui/proposals/{{ p.id }}" class="text-brand-600 hover:text-brand-700 text-xs font-medium">View →</a>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <div class="flex flex-col items-center justify-center py-16 text-slate-400">
-    <svg class="w-12 h-12 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-    <p class="font-medium">No proposals yet</p>
-    <a href="/ui/submit" class="mt-3 text-sm text-brand-600 hover:underline">Submit your first proposal →</a>
+  <div class="flex flex-col items-center justify-center py-14 text-slate-400">
+    <svg class="w-10 h-10 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+    </svg>
+    <p class="font-medium text-sm">No proposals yet</p>
+    <a href="/ui/submit" class="mt-2 text-sm text-brand-600 hover:underline">Submit your first proposal →</a>
   </div>
   {% endif %}
 </div>
@@ -118,7 +152,13 @@ new Chart(document.getElementById('decisionsChart'), {
       borderWidth:2, borderColor:'#ffffff'
     }]
   },
-  options:{responsive:true,plugins:{legend:{position:'right'}}}
+  options:{
+    responsive:true,
+    maintainAspectRatio:true,
+    plugins:{
+      legend:{position:'bottom',labels:{boxWidth:10,padding:12,font:{size:11}}}
+    }
+  }
 });
 </script>
 {% endif %}

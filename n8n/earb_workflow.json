@@ -1,5 +1,5 @@
 {
-  "name": "EARB Decision Fanout — Plane + Wiki.js",
+  "name": "EARB Decision Fanout — Wiki.js + Issue Stub",
   "nodes": [
 
     {
@@ -10,10 +10,9 @@
       "position": [200, 300],
       "parameters": {
         "path": "earb-decision",
+        "httpMethod": "POST",
         "responseMode": "responseNode",
-        "options": {
-          "rawBody": false
-        }
+        "options": {}
       },
       "webhookId": "earb-decision-webhook"
     },
@@ -26,140 +25,65 @@
       "position": [440, 300],
       "parameters": {
         "mode": "manual",
-        "duplicateItem": false,
         "assignments": {
           "assignments": [
-            { "id": "1", "name": "proposal_id",   "value": "={{ $json.proposal_id }}", "type": "string" },
-            { "id": "2", "name": "title",          "value": "={{ $json.title }}", "type": "string" },
-            { "id": "3", "name": "decision",       "value": "={{ $json.decision }}", "type": "string" },
-            { "id": "4", "name": "rationale",      "value": "={{ $json.rationale }}", "type": "string" },
-            { "id": "5", "name": "risk_summary",   "value": "={{ $json.risk_summary ?? 'N/A' }}", "type": "string" },
-            { "id": "6", "name": "confidence",     "value": "={{ $json.confidence ?? 0 }}", "type": "number" },
-            { "id": "7", "name": "proposer",       "value": "={{ $json.proposer ?? 'unknown' }}", "type": "string" },
-            { "id": "8", "name": "earb_url",       "value": "={{ $json.earb_url }}", "type": "string" },
-            { "id": "9", "name": "conditions",     "value": "={{ JSON.stringify($json.conditions ?? []) }}", "type": "string" },
-            { "id": "10","name": "action_items",   "value": "={{ JSON.stringify($json.action_items ?? []) }}", "type": "string" },
-            { "id": "11","name": "tags",            "value": "={{ ($json.tags ?? []).join(', ') }}", "type": "string" },
-            { "id": "12","name": "total_tokens",   "value": "={{ $json.cost_summary?.total_tokens ?? 0 }}", "type": "number" },
-            { "id": "13","name": "total_cost_usd", "value": "={{ $json.cost_summary?.total_cost_usd ?? 0 }}", "type": "number" },
-            { "id": "14","name": "needs_issue",    "value": "={{ ['REJECT','CONDITIONAL_APPROVAL'].includes($json.decision) }}", "type": "boolean" },
-            { "id": "15","name": "issue_priority", "value": "={{ $json.decision === 'REJECT' ? 'urgent' : 'medium' }}", "type": "string" },
-            { "id": "16","name": "decision_emoji", "value": "={{ $json.decision === 'APPROVE' ? '✅' : $json.decision === 'REJECT' ? '❌' : '⚠️' }}", "type": "string" },
-            { "id": "17","name": "decision_record","value": "={{ $json.decision_record ?? '' }}", "type": "string" }
+            { "id": "1",  "name": "proposal_id",   "value": "={{ $json.proposal_id }}", "type": "string" },
+            { "id": "2",  "name": "title",          "value": "={{ $json.title }}", "type": "string" },
+            { "id": "3",  "name": "decision",       "value": "={{ $json.decision }}", "type": "string" },
+            { "id": "4",  "name": "rationale",      "value": "={{ $json.rationale ?? '' }}", "type": "string" },
+            { "id": "5",  "name": "risk_summary",   "value": "={{ $json.risk_summary ?? 'N/A' }}", "type": "string" },
+            { "id": "6",  "name": "proposer",       "value": "={{ $json.proposer ?? 'unknown' }}", "type": "string" },
+            { "id": "7",  "name": "earb_url",       "value": "={{ $json.earb_url }}", "type": "string" },
+            { "id": "8",  "name": "conditions",     "value": "={{ JSON.stringify($json.conditions ?? []) }}", "type": "string" },
+            { "id": "9",  "name": "action_items",   "value": "={{ JSON.stringify($json.action_items ?? []) }}", "type": "string" },
+            { "id": "10", "name": "tags",            "value": "={{ ($json.tags ?? []).join(', ') }}", "type": "string" },
+            { "id": "11", "name": "decision_emoji", "value": "={{ $json.decision === 'APPROVE' ? '✅' : $json.decision === 'REJECT' ? '❌' : '⚠️' }}", "type": "string" },
+            { "id": "12", "name": "needs_issue",    "value": "={{ ['REJECT','CONDITIONAL_APPROVAL'].includes($json.decision) }}", "type": "boolean" }
           ]
         }
       }
     },
 
     {
-      "id": "node-branch-issue",
-      "name": "Needs Plane Issue?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [680, 300],
-      "parameters": {
-        "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
-          "conditions": [
-            {
-              "id": "cond-1",
-              "leftValue": "={{ $json.needs_issue }}",
-              "rightValue": true,
-              "operator": { "type": "boolean", "operation": "equal" }
-            }
-          ],
-          "combinator": "and"
-        }
-      }
-    },
-
-    {
-      "id": "node-plane-issue",
-      "name": "Create Plane Issue",
+      "id": "node-wiki",
+      "name": "Create Wiki.js Page",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4,
-      "position": [920, 160],
+      "position": [680, 200],
       "parameters": {
         "method": "POST",
-        "url": "=http://plane-api:8000/api/v1/workspaces/{{ $env.PLANE_WORKSPACE_SLUG }}/projects/{{ $env.PLANE_PROJECT_ID }}/issues/",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "http://wiki:3000/graphql",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "X-API-Key",     "value": "={{ $env.PLANE_API_KEY }}" },
+            { "name": "Authorization", "value": "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJhcGkiOjIsImdycCI6MSwiaWF0IjoxNzgwODE2OTI2LCJleHAiOjIwOTYxNzY5MjYsImF1ZCI6InVybjp3aWtpLmpzIiwiaXNzIjoidXJuOndpa2kuanMifQ.FPQp5q0i7VLsry814wJjn7bVGLi5dIDFos2_LcyKpZ31nuU7gQUdLSlWQ0mdNhWUyfUI-toknhOWCp14xQ8Koh6t1-4puOUXxDgSf-t7WqG-hZn_Rija9sMnAMRt7ef1lQRi2P5IHPBeMhRokFjhQvzfQ0E_S49MLQ6nxs1ciwxOwTa3iP204qdH0UnXk7Mk0ERxtArTibYgdR43_dPSQDj-IH8bKNw1qrVP3-dsVzD_ywaMdGrc92w0br25Uygvd-ou8VDCivbeJ5dPG_TDeEGbO4sPzqo4_z7GtpVl8HPDISpSM8sJQc4OHYEiNBUFT6uDgU4LiX7OmUITZsg5Tg" },
             { "name": "Content-Type",  "value": "application/json" }
           ]
         },
         "sendBody": true,
-        "contentType": "json",
-        "body": {
-          "name":             "=[EARB] {{ $json.decision }}: {{ $json.title }}",
-          "description_html": "=<h2>EARB Decision: {{ $json.decision }} {{ $json.decision_emoji }}</h2><p><strong>Proposer:</strong> {{ $json.proposer }}</p><p><strong>Risk:</strong> {{ $json.risk_summary }}</p><p><strong>Rationale:</strong> {{ $json.rationale }}</p><h3>Conditions</h3><pre>{{ $json.conditions }}</pre><h3>Action Items</h3><pre>{{ $json.action_items }}</pre><p><a href='{{ $json.earb_url }}'>View full EARB report →</a></p>",
-          "priority":         "={{ $json.issue_priority }}",
-          "label_ids":        ["earb", "architecture-review"]
-        },
-        "options": {
-          "response": { "response": { "responseFormat": "json" } }
-        }
-      }
-    },
-
-    {
-      "id": "node-plane-skip",
-      "name": "Skip Plane Issue",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "position": [920, 420],
-      "parameters": {}
-    },
-
-    {
-      "id": "node-merge-after-plane",
-      "name": "After Plane Decision",
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3,
-      "position": [1160, 300],
-      "parameters": {
-        "mode": "combineBySql",
-        "numberInputs": 2,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={ \"query\": \"mutation CreatePage($content: String!, $description: String!, $editor: String!, $isPublished: Boolean!, $isPrivate: Boolean!, $locale: String!, $path: String!, $tags: [String]!, $title: String!) { pages { create(content: $content, description: $description, editor: $editor, isPublished: $isPublished, isPrivate: $isPrivate, locale: $locale, path: $path, tags: $tags, title: $title) { responseResult { succeeded errorCode } page { id path title } } } }\", \"variables\": { \"content\": \"# EARB Decision: {{ $json.decision }}\\n\\n**Proposal ID:** {{ $json.proposal_id }}\\n**Proposer:** {{ $json.proposer }}\\n**Tags:** {{ $json.tags }}\\n**Risk Level:** {{ $json.risk_summary }}\\n\\n## Rationale\\n\\n{{ $json.rationale }}\\n\\n[View EARB report]({{ $json.earb_url }})\", \"description\": \"EARB decision for: {{ $json.title }}\", \"editor\": \"markdown\", \"isPublished\": true, \"isPrivate\": false, \"locale\": \"en\", \"path\": \"earb/decisions/{{ $json.proposal_id }}\", \"tags\": [\"earb\", \"architecture\"], \"title\": \"[EARB] {{ $json.decision }}: {{ $json.title }}\" } }",
         "options": {}
       }
     },
 
     {
-      "id": "node-wiki-page",
-      "name": "Create Wiki.js Decision Page",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [1400, 300],
+      "id": "node-issue-stub",
+      "name": "Issue Tracking Stub",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [680, 420],
       "parameters": {
-        "method": "POST",
-        "url": "=http://wiki:3000/graphql",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            { "name": "Authorization", "value": "=Bearer {{ $env.WIKI_API_TOKEN }}" },
-            { "name": "Content-Type",  "value": "application/json" }
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "s1", "name": "stub",    "value": true, "type": "boolean" },
+            { "id": "s2", "name": "message", "value": "Issue tracking not configured. Connect a real issue tracker here (Jira, Linear, GitHub Issues, etc.)", "type": "string" },
+            { "id": "s3", "name": "issue_id","value": "=EARB-STUB-{{ $('Prepare Decision Data').item.json.proposal_id.substring(0,8) }}", "type": "string" },
+            { "id": "s4", "name": "title",   "value": "=[EARB Action] {{ $('Prepare Decision Data').item.json.decision }}: {{ $('Prepare Decision Data').item.json.title }}", "type": "string" },
+            { "id": "s5", "name": "url",     "value": "#", "type": "string" }
           ]
-        },
-        "sendBody": true,
-        "contentType": "json",
-        "body": {
-          "query": "mutation CreatePage($content: String!, $description: String!, $editor: String!, $isPublished: Boolean!, $locale: String!, $path: String!, $tags: [String]!, $title: String!) { pages { create(content: $content, description: $description, editor: $editor, isPublished: $isPublished, locale: $locale, path: $path, tags: $tags, title: $title) { responseResult { succeeded errorCode slug } page { id path title } } } }",
-          "variables": {
-            "content":     "=# EARB Decision: {{ $('Prepare Decision Data').item.json.decision }} {{ $('Prepare Decision Data').item.json.decision_emoji }}\n\n**Proposal ID:** {{ $('Prepare Decision Data').item.json.proposal_id }}\n**Proposer:** {{ $('Prepare Decision Data').item.json.proposer }}\n**Tags:** {{ $('Prepare Decision Data').item.json.tags }}\n**Risk Level:** {{ $('Prepare Decision Data').item.json.risk_summary }}\n**Confidence:** {{ ($('Prepare Decision Data').item.json.confidence * 100).toFixed(0) }}%\n\n## Rationale\n\n{{ $('Prepare Decision Data').item.json.rationale }}\n\n## Conditions\n\n{{ $('Prepare Decision Data').item.json.conditions }}\n\n## Action Items\n\n{{ $('Prepare Decision Data').item.json.action_items }}\n\n## Cost Summary\n\n- Tokens used: {{ $('Prepare Decision Data').item.json.total_tokens }}\n- Estimated cost: ${{ $('Prepare Decision Data').item.json.total_cost_usd.toFixed(5) }}\n\n[View full EARB report]({{ $('Prepare Decision Data').item.json.earb_url }})",
-            "description": "=EARB architectural review decision for: {{ $('Prepare Decision Data').item.json.title }}",
-            "editor":      "markdown",
-            "isPublished": true,
-            "locale":      "en",
-            "path":        "=earb/decisions/{{ $('Prepare Decision Data').item.json.proposal_id }}",
-            "tags":        ["earb", "architecture", "decision"],
-            "title":       "=[EARB] {{ $('Prepare Decision Data').item.json.decision }}: {{ $('Prepare Decision Data').item.json.title }}"
-          }
-        },
-        "options": {
-          "response": { "response": { "responseFormat": "json" } }
         }
       }
     },
@@ -169,15 +93,25 @@
       "name": "Build Response",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [1640, 300],
+      "position": [940, 300],
       "parameters": {
         "mode": "manual",
         "assignments": {
           "assignments": [
-            { "id": "r1", "name": "success", "value": true, "type": "boolean" },
-            { "id": "r2", "name": "plane_issue", "value": "={{ { url: $('Create Plane Issue').item?.json?.url ?? '', id: $('Create Plane Issue').item?.json?.id ?? '' } }}", "type": "object" },
-            { "id": "r3", "name": "wiki_page",  "value": "={{ { url: $json?.data?.pages?.create?.page?.path ? ($env.WIKI_BASE_URL + '/' + $json?.data?.pages?.create?.page?.path) : '', id: $json?.data?.pages?.create?.page?.id ?? '' } }}", "type": "object" },
-            { "id": "r4", "name": "message",    "value": "=EARB fanout complete for proposal {{ $('Prepare Decision Data').item.json.proposal_id }}", "type": "string" }
+            { "id": "r1", "name": "success",     "value": true, "type": "boolean" },
+            {
+              "id": "r2",
+              "name": "wiki_page",
+              "value": "={{ { id: String($('Create Wiki.js Page').item?.json?.data?.pages?.create?.page?.id ?? ''), url: $('Create Wiki.js Page').item?.json?.data?.pages?.create?.page?.path ? 'http://localhost:3090/en/' + $('Create Wiki.js Page').item?.json?.data?.pages?.create?.page?.path : '' } }}",
+              "type": "object"
+            },
+            {
+              "id": "r3",
+              "name": "issue_stub",
+              "value": "={{ { stub: true, id: $('Issue Tracking Stub').item.json.issue_id, title: $('Issue Tracking Stub').item.json.title, message: $('Issue Tracking Stub').item.json.message } }}",
+              "type": "object"
+            },
+            { "id": "r4", "name": "message", "value": "=EARB fanout complete for {{ $('Prepare Decision Data').item.json.proposal_id }}", "type": "string" }
           ]
         }
       }
@@ -188,7 +122,7 @@
       "name": "Respond to EARB",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [1880, 300],
+      "position": [1160, 300],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ $json }}",
@@ -199,46 +133,17 @@
   ],
 
   "connections": {
-    "EARB Decision Webhook": {
-      "main": [[{ "node": "Prepare Decision Data", "type": "main", "index": 0 }]]
-    },
-    "Prepare Decision Data": {
-      "main": [[{ "node": "Needs Plane Issue?", "type": "main", "index": 0 }]]
-    },
-    "Needs Plane Issue?": {
-      "main": [
-        [{ "node": "Create Plane Issue",  "type": "main", "index": 0 }],
-        [{ "node": "Skip Plane Issue",    "type": "main", "index": 0 }]
-      ]
-    },
-    "Create Plane Issue": {
-      "main": [[{ "node": "After Plane Decision", "type": "main", "index": 0 }]]
-    },
-    "Skip Plane Issue": {
-      "main": [[{ "node": "After Plane Decision", "type": "main", "index": 1 }]]
-    },
-    "After Plane Decision": {
-      "main": [[{ "node": "Create Wiki.js Decision Page", "type": "main", "index": 0 }]]
-    },
-    "Create Wiki.js Decision Page": {
-      "main": [[{ "node": "Build Response", "type": "main", "index": 0 }]]
-    },
-    "Build Response": {
-      "main": [[{ "node": "Respond to EARB", "type": "main", "index": 0 }]]
-    }
+    "EARB Decision Webhook":  { "main": [[{ "node": "Prepare Decision Data", "type": "main", "index": 0 }]] },
+    "Prepare Decision Data":  { "main": [[{ "node": "Create Wiki.js Page", "type": "main", "index": 0 }, { "node": "Issue Tracking Stub", "type": "main", "index": 0 }]] },
+    "Create Wiki.js Page":    { "main": [[{ "node": "Build Response", "type": "main", "index": 0 }]] },
+    "Issue Tracking Stub":    { "main": [[{ "node": "Build Response", "type": "main", "index": 0 }]] },
+    "Build Response":         { "main": [[{ "node": "Respond to EARB", "type": "main", "index": 0 }]] }
   },
 
   "active": true,
-  "settings": {
-    "executionOrder": "v1",
-    "saveManualExecutions": true,
-    "callerPolicy": "any",
-    "errorWorkflow": ""
-  },
-  "staticData": null,
+  "settings": { "executionOrder": "v1", "saveManualExecutions": true },
   "meta": {
-    "templateId": "earb-fanout-v1",
-    "description": "Receives EARB decision webhook and fans out to Plane (issue tracking) and Wiki.js (documentation). Creates Plane issue only for REJECT or CONDITIONAL_APPROVAL decisions."
+    "description": "EARB decision fanout. Creates Wiki.js documentation page. Issue tracking is stubbed — replace the 'Issue Tracking Stub' node with Jira/Linear/GitHub Issues when ready."
   },
   "tags": ["earb", "architecture", "fanout"]
 }

@@ -127,14 +127,174 @@
 
 </div>
 
+<!-- ── Plane Issues Table ──────────────────────────────────────────────────── -->
+<div class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden mb-4"
+     x-data="issuesTable('{{ proposal.id }}')">
+
+  <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+    <div class="flex items-center gap-3">
+      <div class="w-7 h-7 rounded-lg bg-indigo-50 flex items-center justify-center">
+        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Open Action Items</h3>
+        <p class="text-xs text-slate-400">Tracked action items from this review</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      {% if proposal.confluence_page_url %}
+      <a href="{{ proposal.confluence_page_url }}" target="_blank"
+         class="flex items-center gap-1 text-xs text-violet-600 hover:text-violet-700 font-medium border border-violet-200 bg-violet-50 px-2.5 py-1 rounded-lg">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        Confluence Page
+      </a>
+      {% endif %}
+      <button @click="refresh()"
+              class="flex items-center gap-1 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition-colors">
+        <svg class="w-3 h-3" :class="loading ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div x-show="loading" class="flex items-center justify-center py-10 text-slate-400">
+    <svg class="w-5 h-5 animate-spin mr-2" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+    </svg>
+    <span class="text-sm">Fetching issues from Plane...</span>
+  </div>
+
+  <!-- Error state -->
+  <div x-show="!loading && error" x-cloak class="px-5 py-6 text-center">
+    <p class="text-sm text-red-500" x-text="'Error: ' + error"></p>
+    <button @click="refresh()" class="mt-2 text-xs text-brand-600 hover:underline">Retry</button>
+  </div>
+
+  <!-- Issues table -->
+  <div x-show="!loading && !error && issues.length > 0" x-cloak class="overflow-x-auto">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-100">
+        <tr>
+          <th class="th">Issue ID</th>
+          <th class="th">Title</th>
+          <th class="th">Priority</th>
+          <th class="th">Status</th>
+          <th class="th">Assignees</th>
+          <th class="th">Created</th>
+          <th class="th">Link</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-50">
+        <template x-for="issue in issues" :key="issue.id">
+          <tr class="hover:bg-slate-50/70 transition-colors">
+
+            <!-- Issue ID -->
+            <td class="td">
+              <code class="text-xs font-mono bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded"
+                    x-text="issue.sequence_id || issue.id?.substring(0,8)"></code>
+            </td>
+
+            <!-- Title -->
+            <td class="td">
+              <p class="text-sm font-medium text-slate-800 max-w-xs truncate" x-text="issue.title"></p>
+            </td>
+
+            <!-- Priority -->
+            <td class="td">
+              <span class="badge text-xs"
+                    :class="{
+                      'bg-red-50 text-red-700 border-red-200':    issue.priority === 'urgent',
+                      'bg-orange-50 text-orange-700 border-orange-200': issue.priority === 'high',
+                      'bg-amber-50 text-amber-700 border-amber-200':  issue.priority === 'medium',
+                      'bg-slate-50 text-slate-600 border-slate-200':  issue.priority === 'low' || !issue.priority
+                    }"
+                    x-text="issue.priority || 'none'">
+              </span>
+            </td>
+
+            <!-- Status -->
+            <td class="td">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full flex-shrink-0"
+                      :style="'background:' + (issue.state_color || '#94a3b8')"></span>
+                <span class="text-sm text-slate-600" x-text="issue.state || '—'"></span>
+              </div>
+            </td>
+
+            <!-- Assignees -->
+            <td class="td">
+              <div class="flex flex-wrap gap-1">
+                <template x-for="a in (issue.assignees || [])">
+                  <span class="text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded" x-text="a"></span>
+                </template>
+                <span x-show="!issue.assignees || issue.assignees.length === 0"
+                      class="text-slate-400 text-xs">Unassigned</span>
+              </div>
+            </td>
+
+            <!-- Created -->
+            <td class="td text-xs text-slate-400 whitespace-nowrap"
+                x-text="issue.created_at ? new Date(issue.created_at).toLocaleDateString() : '—'">
+            </td>
+
+            <!-- Link -->
+            <td class="td">
+              <a :href="issue.url" target="_blank"
+                 x-show="issue.url"
+                 class="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700 font-medium">
+                Open
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                </svg>
+              </a>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+
+    <!-- Stub badge -->
+    <div x-show="stub" class="px-5 py-2 bg-amber-50 border-t border-amber-100 flex items-center gap-2">
+      <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <p class="text-xs text-amber-700">
+        Showing stub data — set <code class="font-mono">N8N_ENABLED=true</code> in .env to see live Plane issues
+      </p>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div x-show="!loading && !error && issues.length === 0" x-cloak
+       class="flex flex-col items-center justify-center py-12 text-slate-400">
+    <svg class="w-10 h-10 mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+    </svg>
+    <p class="text-sm font-medium">No open issues</p>
+    <p class="text-xs mt-1">Issues are created for REJECT and CONDITIONAL_APPROVAL decisions</p>
+  </div>
+</div>
+
 <!-- Proposal metadata -->
 <div class="card">
   <h3 class="text-sm font-semibold text-slate-900 mb-3">Proposal Details</h3>
   <div class="grid grid-cols-2 gap-4 mb-3">
     <div><p class="text-xs text-slate-500">Submitted</p><p class="text-sm text-slate-800">{{ proposal.created_at.strftime('%B %d, %Y %H:%M') if proposal.created_at else '—' }}</p></div>
     <div><p class="text-xs text-slate-500">Completed</p><p class="text-sm text-slate-800">{{ proposal.completed_at.strftime('%B %d, %Y %H:%M') if proposal.completed_at else 'In progress' }}</p></div>
-    <div><p class="text-xs text-slate-500">Budget</p><p class="text-sm text-slate-800">${{ '%.2f'|format(proposal.budget_usd) }}</p></div>
-    <div><p class="text-xs text-slate-500">Total Cost</p><p class="text-sm font-mono text-slate-800">${{ '%.5f'|format(proposal.total_cost_usd) }}</p></div>
   </div>
   {% if proposal.get_tags() %}
   <div class="flex flex-wrap gap-1.5">
@@ -147,4 +307,38 @@
     <p class="text-xs text-slate-600 leading-relaxed">{{ proposal.description }}</p>
   </div>
 </div>
+
+<script>
+function issuesTable(proposalId) {
+  return {
+    proposalId,
+    issues: [],
+    loading: true,
+    error: null,
+    stub: false,
+
+    async init() {
+      await this.refresh();
+    },
+
+    async refresh() {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(`/api/proposals/${this.proposalId}/issues`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        this.issues = data.issues || [];
+        this.stub   = data.stub || false;
+        if (data.error) this.error = data.error;
+      } catch(e) {
+        this.error = e.message;
+        this.issues = [];
+      } finally {
+        this.loading = false;
+      }
+    }
+  }
+}
+</script>
 {% endblock %}

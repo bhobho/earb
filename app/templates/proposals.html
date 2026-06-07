@@ -15,8 +15,6 @@
           <th class="th">Tags</th>
           <th class="th">Status</th>
           <th class="th">Decision</th>
-          <th class="th">Tokens</th>
-          <th class="th">Cost</th>
           <th class="th">Date</th>
           <th class="th"></th>
         </tr>
@@ -24,12 +22,15 @@
       <tbody class="divide-y divide-slate-50">
         {% for p in proposals %}
         <tr class="hover:bg-slate-50/70 transition-colors">
+
           <td class="td font-medium text-slate-800 max-w-xs">
             <a href="/ui/proposals/{{ p.id }}" class="hover:text-brand-600">
               {{ p.title[:55] }}{% if p.title|length > 55 %}…{% endif %}
             </a>
           </td>
+
           <td class="td text-slate-500 text-xs">{{ p.proposer }}</td>
+
           <td class="td">
             <div class="flex flex-wrap gap-1">
               {% for t in p.get_tags()[:3] %}
@@ -37,11 +38,37 @@
               {% endfor %}
             </div>
           </td>
-          <td class="td"><span id="s-{{ p.id }}"></span><script>document.currentScript.previousElementSibling.innerHTML=statusBadge('{{ p.status }}')</script></td>
-          <td class="td"><span id="d-{{ p.id }}"></span><script>document.currentScript.previousElementSibling.innerHTML=decisionBadge('{{ p.decision }}')</script></td>
-          <td class="td text-slate-500 font-mono text-xs">{{ p.total_tokens }}</td>
-          <td class="td text-slate-500 font-mono text-xs">${{ '%.4f'|format(p.total_cost_usd) }}</td>
-          <td class="td text-slate-400 text-xs">{{ p.created_at.strftime('%b %d, %Y') if p.created_at else '—' }}</td>
+
+          <!-- Status badge -->
+          <td class="td">
+            {% if p.status == 'completed' %}
+              <span class="badge badge-approve">Completed</span>
+            {% elif p.status == 'failed' %}
+              <span class="badge badge-reject">Failed</span>
+            {% elif p.status in ['analyzing', 'validating', 'aggregating', 'actioning'] %}
+              <span class="badge badge-analyzing">{{ p.status | title }}</span>
+            {% else %}
+              <span class="badge badge-pending">{{ p.status | title }}</span>
+            {% endif %}
+          </td>
+
+          <!-- Decision badge -->
+          <td class="td">
+            {% if p.decision == 'APPROVE' %}
+              <span class="badge badge-approve">✅ Approved</span>
+            {% elif p.decision == 'REJECT' %}
+              <span class="badge badge-reject">❌ Rejected</span>
+            {% elif p.decision == 'CONDITIONAL_APPROVAL' %}
+              <span class="badge badge-conditional">⚠️ Conditional</span>
+            {% else %}
+              <span class="badge badge-pending">Pending</span>
+            {% endif %}
+          </td>
+
+          <td class="td text-slate-400 text-xs">
+            {{ p.created_at.strftime('%b %d, %Y') if p.created_at else '—' }}
+          </td>
+
           <td class="td">
             <a href="/ui/proposals/{{ p.id }}" class="text-brand-600 hover:text-brand-700 text-xs font-medium">View →</a>
           </td>

@@ -42,3 +42,13 @@ logs/
 .pytest_cache/
 htmlcov/
 .coverage
+
+# Node (used for generating docx blog only)
+node_modules/
+package-lock.json
+
+# Generated docs (run generate_blog.js to recreate)
+EARB_Blog.docx
+
+# Plane nginx config (Plane removed from compose)
+nginx/plane/

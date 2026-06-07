@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}API Documentation{% endblock %}
+{% block heading %}API Documentation{% endblock %}
+{% block subheading %}REST endpoints for programmatic EARB integration{% endblock %}
+
+{% block content %}
+
+<!-- Quick reference -->
+<div class="card mb-6 bg-gradient-to-r from-brand-50 to-violet-50 border-brand-200">
+  <div class="flex items-center gap-4 mb-4">
+    <div class="w-10 h-10 bg-brand-600 text-white rounded-lg flex items-center justify-center">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+      </svg>
+    </div>
+    <div>
+      <p class="text-sm font-semibold text-slate-900">Base URL</p>
+      <code class="text-xs font-mono text-slate-600 mt-0.5">http://localhost:8100</code>
+    </div>
+  </div>
+  <p class="text-xs text-slate-600">All responses are JSON. Authentication is optional for demo mode. Status codes: 200 (ok), 202 (accepted), 400 (bad request), 404 (not found), 500 (server error).</p>
+</div>
+
+<!-- Endpoints -->
+<div class="space-y-4">
+
+  <!-- Submit Proposal -->
+  <div class="card border-l-4 border-brand-500">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Submit Proposal</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Create a new architecture proposal for EARB review</p>
+      </div>
+      <span class="badge bg-brand-100 text-brand-700 font-mono text-xs px-2.5 py-1.5">POST</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/api/proposals</code>
+    <div class="space-y-2 text-xs">
+      <div>
+        <p class="font-semibold text-slate-800">Request body:</p>
+        <pre class="bg-slate-50 p-3 rounded border border-slate-200 mt-1 text-slate-700 overflow-x-auto">{
+  "title": "Kafka Migration to 3.5",
+  "description": "Migrate message queue from RabbitMQ to Kafka...",
+  "proposer": "platform-team",
+  "tags": ["kafka", "infrastructure", "async"],
+  "metadata": {"team": "platform", "epic": "queuing-redesign"},
+  "budget_usd": 0.50
+}</pre>
+      </div>
+      <div>
+        <p class="font-semibold text-slate-800">Response (202):</p>
+        <pre class="bg-slate-50 p-3 rounded border border-slate-200 mt-1 text-slate-700 overflow-x-auto">{
+  "proposal_id": "abc-123-xyz",
+  "status": "accepted",
+  "stream_url": "/api/proposals/abc-123-xyz/stream",
+  "status_url": "/api/proposals/abc-123-xyz"
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Get Proposal -->
+  <div class="card border-l-4 border-blue-500">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Get Proposal Details</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Retrieve full state, decision, and agent outputs for a proposal</p>
+      </div>
+      <span class="badge bg-blue-100 text-blue-700 font-mono text-xs px-2.5 py-1.5">GET</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/api/proposals/{proposal_id}</code>
+    <div class="text-xs text-slate-600">Returns proposal object with status, decision, agent_outputs[], tool_calls[], a2a_messages[], and cost_summary.</div>
+  </div>
+
+  <!-- Stream Progress -->
+  <div class="card border-l-4 border-violet-500">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Stream Progress (SSE)</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Subscribe to real-time updates as agents analyze the proposal</p>
+      </div>
+      <span class="badge bg-violet-100 text-violet-700 font-mono text-xs px-2.5 py-1.5">GET</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/api/proposals/{proposal_id}/stream</code>
+    <div class="space-y-2 text-xs">
+      <p>Server-Sent Events stream. Each event is a JSON object:</p>
+      <pre class="bg-slate-50 p-3 rounded border border-slate-200 mt-1 text-slate-700 overflow-x-auto">{
+  "proposal_id": "abc-123-xyz",
+  "status": "analyzing|completed|failed",
+  "step": "dispatch_agents|agents_running|done",
+  "message": "Dispatching to specialist agents...",
+  "progress_pct": 15,
+  "data": {...}
+}</pre>
+    </div>
+  </div>
+
+  <!-- List Proposals -->
+  <div class="card border-l-4 border-emerald-500">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">List Proposals</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Retrieve paginated list of all proposals with optional filters</p>
+      </div>
+      <span class="badge bg-emerald-100 text-emerald-700 font-mono text-xs px-2.5 py-1.5">GET</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/api/proposals?status=completed&limit=20</code>
+    <div class="text-xs text-slate-600">Query params: <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">status</code> (pending|completed|failed), <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">limit</code> (default 20)</div>
+  </div>
+
+  <!-- Get Issues -->
+  <div class="card border-l-4 border-orange-500">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Get Linked Issues</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Fetch all Plane issues created for a proposal (via n8n)</p>
+      </div>
+      <span class="badge bg-orange-100 text-orange-700 font-mono text-xs px-2.5 py-1.5">GET</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/api/proposals/{proposal_id}/issues</code>
+    <div class="space-y-2 text-xs">
+      <p>Returns array of issues with fields: id, sequence_id, title, priority, state, assignees, url, created_at</p>
+      <pre class="bg-slate-50 p-3 rounded border border-slate-200 mt-1 text-slate-700 overflow-x-auto">{
+  "proposal_id": "abc-123",
+  "plane_issue_url": "http://localhost:3080/earb/...",
+  "confluence_page_url": "http://localhost:3090/...",
+  "stub": false,
+  "issues": [
+    {
+      "id": "uuid",
+      "sequence_id": "EARB-42",
+      "title": "Enable mTLS...",
+      "priority": "high",
+      "state": "In Progress",
+      "assignees": ["security-team"],
+      "url": "http://localhost:3080/..."
+    }
+  ]
+}</pre>
+    </div>
+  </div>
+
+  <!-- Analytics Summary -->
+  <div class="card border-l-4 border-red-500">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Analytics Summary</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Global platform statistics — decisions, agent performance, tool usage</p>
+      </div>
+      <span class="badge bg-red-100 text-red-700 font-mono text-xs px-2.5 py-1.5">GET</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/api/analytics/summary</code>
+    <div class="text-xs text-slate-600">Returns: total_proposals, decisions (breakdown), total_tokens, by_agent, by_tool metrics</div>
+  </div>
+
+  <!-- Geo Analytics -->
+  <div class="card border-l-4 border-pink-500">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Geolocation Analytics</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Proposal submissions breakdown by location</p>
+      </div>
+      <span class="badge bg-pink-100 text-pink-700 font-mono text-xs px-2.5 py-1.5">GET</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/api/analytics/geo</code>
+    <div class="text-xs text-slate-600">Returns: by_country[], by_city[], and points[] with lat/lon for map visualization</div>
+  </div>
+
+  <!-- Health Check -->
+  <div class="card border-l-4 border-slate-400">
+    <div class="flex items-start justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Health Check</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Verify service status and configuration</p>
+      </div>
+      <span class="badge bg-slate-100 text-slate-700 font-mono text-xs px-2.5 py-1.5">GET</span>
+    </div>
+    <code class="block bg-slate-900 text-emerald-400 text-xs px-4 py-3 rounded-lg font-mono mb-3 overflow-x-auto">/health</code>
+    <div class="space-y-2 text-xs">
+      <p>Returns: status, version, env, model (primary LLM), stubs (integration mode)</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Client example -->
+<div class="card mt-6 bg-slate-900 text-emerald-400 font-mono text-xs p-5 rounded-xl">
+  <p class="text-slate-400 mb-2">// JavaScript example — submit and stream</p>
+  <pre class="overflow-x-auto text-slate-300"><span class="text-pink-400">async</span> <span class="text-emerald-400">function</span> submitProposal() {
+  <span class="text-cyan-400">const</span> res = <span class="text-cyan-400">await</span> <span class="text-emerald-400">fetch</span>(<span class="text-yellow-400">'/api/proposals'</span>, {
+    method: <span class="text-yellow-400">'POST'</span>,
+    body: JSON.stringify({
+      title: <span class="text-yellow-400">'Kafka Migration'</span>,
+      description: <span class="text-yellow-400">'...'</span>,
+      proposer: <span class="text-yellow-400">'platform-team'</span>,
+      tags: [<span class="text-yellow-400">'kafka'</span>]
+    })
+  });
+  <span class="text-cyan-400">const</span> { proposal_id, stream_url } = <span class="text-cyan-400">await</span> res.json();
+
+  <span class="text-cyan-400">const</span> evts = <span class="text-cyan-400">await</span> <span class="text-emerald-400">fetch</span>(stream_url);
+  <span class="text-cyan-400">const</span> reader = evts.body.getReader();
+
+  <span class="text-pink-400">while</span> (<span class="text-cyan-400">true</span>) {
+    <span class="text-cyan-400">const</span> { value, done } = <span class="text-cyan-400">await</span> reader.read();
+    <span class="text-pink-400">if</span> (done) <span class="text-pink-400">break</span>;
+    <span class="text-cyan-400">const</span> line = <span class="text-cyan-400">new</span> TextDecoder().decode(value);
+    <span class="text-cyan-400">const</span> evt = JSON.parse(line.replace(<span class="text-yellow-400">'data: '</span>, <span class="text-yellow-400">''</span>));
+    console.log(evt.status, evt.step, evt.progress_pct<span class="text-yellow-400">+ '%'</span>);
+  }
+}</pre>
+</div>
+
+{% endblock %}

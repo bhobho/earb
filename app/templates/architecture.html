@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Architecture{% endblock %}
+{% block heading %}System Architecture{% endblock %}
+{% block subheading %}How EARB works and why it matters in an enterprise{% endblock %}
+
+{% block content %}
+
+<!-- Why EARB matters -->
+<div class="card mb-6">
+  <div class="flex items-start gap-4">
+    <div class="w-12 h-12 bg-brand-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg">
+      <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+      </svg>
+    </div>
+    <div>
+      <h2 class="text-lg font-bold text-slate-900 mb-2">What is EARB?</h2>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        The <strong>Enterprise Architecture Review Board (EARB)</strong> is a governance function responsible for
+        evaluating, approving, or rejecting technology and architecture decisions within an organisation.
+        It ensures that all significant technical changes align with enterprise standards, security policies,
+        cost targets, and long-term platform strategy — before any build begins.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Why it matters - 4 pillars -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+  <div class="card border-t-4 border-red-400">
+    <div class="w-8 h-8 bg-red-50 rounded-lg flex items-center justify-center mb-3">
+      <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+      </svg>
+    </div>
+    <h3 class="text-sm font-bold text-slate-900 mb-1">Security & Risk</h3>
+    <p class="text-xs text-slate-500 leading-relaxed">Catches security vulnerabilities, data exposure risks, and compliance violations before they reach production.</p>
+  </div>
+  <div class="card border-t-4 border-amber-400">
+    <div class="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center mb-3">
+      <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+    <h3 class="text-sm font-bold text-slate-900 mb-1">Cost Control</h3>
+    <p class="text-xs text-slate-500 leading-relaxed">Prevents runaway infrastructure spend by assessing TCO, ROI, and identifying cheaper alternatives early.</p>
+  </div>
+  <div class="card border-t-4 border-blue-400">
+    <div class="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center mb-3">
+      <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+      </svg>
+    </div>
+    <h3 class="text-sm font-bold text-slate-900 mb-1">Platform Fit</h3>
+    <p class="text-xs text-slate-500 leading-relaxed">Ensures new systems integrate cleanly with the existing platform — avoiding duplication, tech sprawl, and operational debt.</p>
+  </div>
+  <div class="card border-t-4 border-violet-400">
+    <div class="w-8 h-8 bg-violet-50 rounded-lg flex items-center justify-center mb-3">
+      <svg class="w-4 h-4 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+    <h3 class="text-sm font-bold text-slate-900 mb-1">Compliance</h3>
+    <p class="text-xs text-slate-500 leading-relaxed">Validates GDPR, SOC2, ISO 27001, and internal policy compliance before any data or infrastructure change is approved.</p>
+  </div>
+</div>
+
+<!-- Architecture diagram -->
+<div class="card mb-6">
+  <h2 class="text-sm font-semibold text-slate-900 mb-5">System Architecture</h2>
+  <div class="overflow-x-auto">
+    <div class="min-w-[700px]">
+
+      <!-- Row 1: Entry -->
+      <div class="flex justify-center mb-2">
+        <div class="bg-slate-900 text-white text-xs font-mono px-5 py-2.5 rounded-xl shadow-md flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          User / API Client
+        </div>
+      </div>
+      <div class="flex justify-center mb-2"><div class="w-0.5 h-5 bg-slate-300"></div></div>
+
+      <!-- Row 2: FastAPI -->
+      <div class="flex justify-center mb-2">
+        <div class="bg-brand-600 text-white text-xs font-mono px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2"/></svg>
+          FastAPI — POST /api/proposals
+        </div>
+      </div>
+      <div class="flex justify-center mb-2"><div class="w-0.5 h-5 bg-slate-300"></div></div>
+
+      <!-- Row 3: Workflow Engine -->
+      <div class="flex justify-center mb-2">
+        <div class="bg-indigo-600 text-white text-xs font-mono px-6 py-2.5 rounded-xl shadow-md">
+          Workflow Engine — State Machine (PENDING → ANALYZING → COMPLETED)
+        </div>
+      </div>
+      <div class="flex justify-center mb-2"><div class="w-0.5 h-5 bg-slate-300"></div></div>
+
+      <!-- Row 4: Coordinator -->
+      <div class="flex justify-center mb-3">
+        <div class="bg-violet-600 text-white text-xs font-mono px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          Coordinator Agent — asyncio.gather() dispatch
+        </div>
+      </div>
+
+      <!-- Row 5: 4 specialist agents -->
+      <div class="flex justify-center gap-3 mb-3">
+        <div class="bg-red-100 border border-red-200 text-red-800 text-xs font-semibold px-4 py-2.5 rounded-xl text-center">
+          🔐 Security<br/><span class="font-normal text-red-600">35% weight</span>
+        </div>
+        <div class="bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold px-4 py-2.5 rounded-xl text-center">
+          💰 Cost<br/><span class="font-normal text-amber-600">20% weight</span>
+        </div>
+        <div class="bg-blue-100 border border-blue-200 text-blue-800 text-xs font-semibold px-4 py-2.5 rounded-xl text-center">
+          🖥️ Platform<br/><span class="font-normal text-blue-600">15% weight</span>
+        </div>
+        <div class="bg-violet-100 border border-violet-200 text-violet-800 text-xs font-semibold px-4 py-2.5 rounded-xl text-center">
+          📋 Compliance<br/><span class="font-normal text-violet-600">30% weight</span>
+        </div>
+      </div>
+      <div class="flex justify-center mb-2"><div class="w-0.5 h-5 bg-slate-300"></div></div>
+
+      <!-- Row 6: Three columns — LLM, Cost Tracker, A2A Bus -->
+      <div class="flex justify-center gap-4 mb-3">
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-4 py-2 rounded-xl text-center">
+          <p class="font-semibold">🦙 Ollama LLM</p>
+          <p class="text-emerald-600">qwen2.5:7b / 3b</p>
+        </div>
+        <div class="bg-slate-100 border border-slate-200 text-slate-700 text-xs px-4 py-2 rounded-xl text-center">
+          <p class="font-semibold">📨 A2A Message Bus</p>
+          <p class="text-slate-500">asyncio.Queue</p>
+        </div>
+        <div class="bg-orange-50 border border-orange-200 text-orange-800 text-xs px-4 py-2 rounded-xl text-center">
+          <p class="font-semibold">💹 Cost Tracker</p>
+          <p class="text-orange-600">Budget enforcement</p>
+        </div>
+      </div>
+      <div class="flex justify-center mb-2"><div class="w-0.5 h-5 bg-slate-300"></div></div>
+
+      <!-- Row 7: Tool Layer -->
+      <div class="flex justify-center mb-2">
+        <div class="bg-slate-700 text-white text-xs font-mono px-6 py-2.5 rounded-xl shadow-md">
+          Tool Registry (MCP-style) — Agents never call APIs directly
+        </div>
+      </div>
+      <div class="flex justify-center mb-2"><div class="w-0.5 h-5 bg-slate-300"></div></div>
+
+      <!-- Row 8: n8n -->
+      <div class="flex justify-center mb-2">
+        <div class="bg-orange-500 text-white text-xs font-mono px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2">
+          ⚡ n8n Webhook — POST /webhook/earb-decision
+        </div>
+      </div>
+      <div class="flex justify-center gap-8 mb-2">
+        <div class="flex flex-col items-center"><div class="w-0.5 h-4 bg-slate-300"></div></div>
+        <div class="flex flex-col items-center"><div class="w-0.5 h-4 bg-slate-300"></div></div>
+      </div>
+
+      <!-- Row 9: Plane + Wiki.js + SQLite -->
+      <div class="flex justify-center gap-4">
+        <div class="bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs px-4 py-2 rounded-xl text-center">
+          <p class="font-semibold">📋 Plane</p>
+          <p class="text-indigo-600">Issue Tracking</p>
+        </div>
+        <div class="bg-violet-50 border border-violet-200 text-violet-800 text-xs px-4 py-2 rounded-xl text-center">
+          <p class="font-semibold">📄 Wiki.js</p>
+          <p class="text-violet-600">Documentation</p>
+        </div>
+        <div class="bg-slate-100 border border-slate-200 text-slate-700 text-xs px-4 py-2 rounded-xl text-center">
+          <p class="font-semibold">🗄️ SQLite</p>
+          <p class="text-slate-500">Proposals + Logs</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Decision logic -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-6">
+  <div class="card">
+    <h3 class="text-sm font-semibold text-slate-900 mb-4">Decision Logic</h3>
+    <div class="space-y-3">
+      <div class="flex items-start gap-3 p-3 bg-red-50 rounded-lg border border-red-100">
+        <span class="text-lg flex-shrink-0">❌</span>
+        <div>
+          <p class="text-xs font-semibold text-red-800">Hard REJECT (override rule)</p>
+          <p class="text-xs text-red-600 mt-0.5">If Security OR Compliance agent returns REJECT, the proposal is always rejected regardless of LLM output or other scores.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3 p-3 bg-amber-50 rounded-lg border border-amber-100">
+        <span class="text-lg flex-shrink-0">⚠️</span>
+        <div>
+          <p class="text-xs font-semibold text-amber-800">Conditional (weighted score &lt; 0.6)</p>
+          <p class="text-xs text-amber-600 mt-0.5">Weighted verdict score below 0.6 triggers CONDITIONAL_APPROVAL — work may proceed only after stated conditions are met.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3 p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+        <span class="text-lg flex-shrink-0">✅</span>
+        <div>
+          <p class="text-xs font-semibold text-emerald-800">Approve (weighted score ≥ 0.6)</p>
+          <p class="text-xs text-emerald-600 mt-0.5">All specialists broadly agree. LLM synthesises rationale. Confluence page created. No Plane issue raised.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="text-sm font-semibold text-slate-900 mb-4">Technology Stack</h3>
+    <div class="space-y-2">
+      {% for item in [
+        ("FastAPI", "REST API + SSE streaming", "bg-brand-50 text-brand-700"),
+        ("Ollama", "Local LLM inference (qwen2.5)", "bg-emerald-50 text-emerald-700"),
+        ("SQLite / PostgreSQL", "Proposal + audit storage", "bg-slate-100 text-slate-700"),
+        ("asyncio.gather()", "Parallel specialist execution", "bg-blue-50 text-blue-700"),
+        ("n8n", "Integration workflow engine", "bg-orange-50 text-orange-700"),
+        ("Plane", "Issue tracking (self-hosted)", "bg-indigo-50 text-indigo-700"),
+        ("Wiki.js", "Documentation (self-hosted)", "bg-violet-50 text-violet-700"),
+        ("Alpine.js + Tailwind", "Frontend — no build step", "bg-pink-50 text-pink-700"),
+      ] %}
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-lg {{ item[2] }} w-44 flex-shrink-0">{{ item[0] }}</span>
+        <span class="text-xs text-slate-500">{{ item[1] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- EARB value proposition -->
+<div class="card bg-gradient-to-br from-brand-50 to-violet-50 border-brand-200">
+  <h3 class="text-sm font-semibold text-slate-900 mb-3">Why AI-driven EARB?</h3>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div>
+      <p class="text-xs font-semibold text-slate-800 mb-1">⚡ Speed</p>
+      <p class="text-xs text-slate-600">Traditional EARB takes 2–4 weeks of committee scheduling. AI agents complete a full review in minutes — unblocking engineering teams without sacrificing rigour.</p>
+    </div>
+    <div>
+      <p class="text-xs font-semibold text-slate-800 mb-1">📊 Consistency</p>
+      <p class="text-xs text-slate-600">Human reviewers apply different standards on different days. Every AI review applies the same weighted criteria, the same hard rules, and produces structured, comparable output.</p>
+    </div>
+    <div>
+      <p class="text-xs font-semibold text-slate-800 mb-1">🔍 Auditability</p>
+      <p class="text-xs text-slate-600">Every decision, every agent output, every tool call, every A2A message is logged. Full audit trail from proposal submission to Plane issue creation — queryable at any time.</p>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

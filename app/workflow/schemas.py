@@ -10,7 +10,7 @@ class ProposalInput(BaseModel):
     proposer:    str = "anonymous"
     tags:        list[str] = []
     metadata:    dict[str, Any] = {}
-    budget_usd:  float = 0.50
+    budget_usd:  float = 0.50   # kept for backend tracking, hidden from UI
 
 
 class WorkflowState(BaseModel):

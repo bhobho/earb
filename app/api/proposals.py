@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import json
-from fastapi import APIRouter, Depends, HTTPException
+import structlog
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sse_starlette.sse import EventSourceResponse
 from sqlalchemy.orm import Session
@@ -11,16 +13,75 @@ from sqlalchemy.orm import Session
 from app.db import get_db, ProposalModel, AgentOutputModel, ToolCallModel
 from app.messaging.bus import message_bus
 from app.workflow.engine import workflow_engine
-from app.workflow.schemas import ProposalInput, DecisionOutput
-from app.tracking.cost_tracker import cost_tracker
+from app.workflow.schemas import ProposalInput
+from app.db.session import SessionLocal
 
+log = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/proposals", tags=["proposals"])
 
 
+async def _resolve_geo(ip: str) -> dict:
+    """Resolve IP to country/city using ip-api.com (free, no key needed)."""
+    if not ip:
+        return {}
+    # Localhost / dev machine — use machine's actual public IP for geo
+    if ip in ("127.0.0.1", "::1", "testclient"):
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                resp = await client.get("http://ip-api.com/json/?fields=country,city,lat,lon,status")
+                data = resp.json()
+                if data.get("status") == "success":
+                    return {
+                        "country": data.get("country"),
+                        "city":    data.get("city"),
+                        "lat":     data.get("lat"),
+                        "lon":     data.get("lon"),
+                    }
+        except Exception:
+            pass
+        return {}
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            resp = await client.get(
+                f"http://ip-api.com/json/{ip}?fields=country,city,lat,lon,status"
+            )
+            data = resp.json()
+            if data.get("status") == "success":
+                return {
+                    "country": data.get("country"),
+                    "city":    data.get("city"),
+                    "lat":     data.get("lat"),
+                    "lon":     data.get("lon"),
+                }
+    except Exception as exc:
+        log.warning("geo.lookup_failed", ip=ip, error=str(exc))
+    return {}
+
+
+def _save_geo(proposal_id: str, ip: str, geo: dict) -> None:
+    db = SessionLocal()
+    try:
+        p = db.query(ProposalModel).filter_by(id=proposal_id).first()
+        if p:
+            p.proposer_ip      = ip
+            p.proposer_country = geo.get("country")
+            p.proposer_city    = geo.get("city")
+            p.proposer_lat     = geo.get("lat")
+            p.proposer_lon     = geo.get("lon")
+            db.commit()
+    finally:
+        db.close()
+
+
 @router.post("", status_code=202)
-async def submit_proposal(body: ProposalInput):
+async def submit_proposal(request: Request, body: ProposalInput):
     """Submit a new architecture proposal for EARB review."""
     proposal_id = await workflow_engine.run(body)
+
+    # Geo lookup in background
+    client_ip = request.client.host if request.client else "unknown"
+    asyncio.create_task(_geo_tag(proposal_id, client_ip))
+
     return {
         "proposal_id": proposal_id,
         "status":      "accepted",
@@ -28,6 +89,13 @@ async def submit_proposal(body: ProposalInput):
         "stream_url":  f"/api/proposals/{proposal_id}/stream",
         "status_url":  f"/api/proposals/{proposal_id}",
     }
+
+
+async def _geo_tag(proposal_id: str, ip: str) -> None:
+    geo = await _resolve_geo(ip)
+    _save_geo(proposal_id, ip, geo)
+    log.info("geo.tagged", proposal_id=proposal_id, ip=ip,
+             country=geo.get("country"), city=geo.get("city"))
 
 
 @router.get("/{proposal_id}")
@@ -41,31 +109,26 @@ def get_proposal(proposal_id: str, db: Session = Depends(get_db)):
     tool_calls    = db.query(ToolCallModel).filter_by(proposal_id=proposal_id).all()
 
     return {
-        "id":                proposal_id,
-        "title":             p.title,
-        "description":       p.description,
-        "proposer":          p.proposer,
-        "tags":              p.get_tags(),
-        "status":            p.status,
-        "decision":          p.decision,
+        "id":                 proposal_id,
+        "title":              p.title,
+        "description":        p.description,
+        "proposer":           p.proposer,
+        "tags":               p.get_tags(),
+        "status":             p.status,
+        "decision":           p.decision,
         "decision_rationale": p.decision_rationale,
-        "conditions":        p.get_conditions(),
-        "action_items":      p.get_action_items(),
-        "budget_usd":        p.budget_usd,
-        "total_cost_usd":    p.total_cost_usd,
-        "total_tokens":      p.total_tokens,
-        "created_at":        p.created_at.isoformat() if p.created_at else None,
-        "completed_at":      p.completed_at.isoformat() if p.completed_at else None,
+        "conditions":         p.get_conditions(),
+        "action_items":       p.get_action_items(),
+        "confluence_page_url": p.confluence_page_url or "",
+        "created_at":         p.created_at.isoformat() if p.created_at else None,
+        "completed_at":       p.completed_at.isoformat() if p.completed_at else None,
         "agent_outputs": [
             {
-                "agent":         ao.agent_name,
-                "model":         ao.model,
-                "verdict":       ao.verdict,
-                "input_tokens":  ao.input_tokens,
-                "output_tokens": ao.output_tokens,
-                "cost_usd":      ao.cost_usd,
-                "latency_ms":    ao.latency_ms,
-                "output":        ao.get_output(),
+                "agent":    ao.agent_name,
+                "model":    ao.model,
+                "verdict":  ao.verdict,
+                "latency_ms": ao.latency_ms,
+                "output":   ao.get_output(),
             }
             for ao in agent_outputs
         ],
@@ -75,11 +138,9 @@ def get_proposal(proposal_id: str, db: Session = Depends(get_db)):
                 "agent":      tc.agent_name,
                 "success":    tc.success,
                 "latency_ms": tc.latency_ms,
-                "cost_usd":   tc.cost_usd,
             }
             for tc in tool_calls
         ],
-        "cost_summary": cost_tracker.summary(proposal_id),
         "a2a_messages": message_bus.get_all_messages(proposal_id),
     }
 
@@ -103,6 +164,32 @@ async def stream_proposal(proposal_id: str):
     return EventSourceResponse(event_generator())
 
 
+@router.get("/{proposal_id}/issues")
+async def get_proposal_issues(proposal_id: str, db: Session = Depends(get_db)):
+    """Fetch action items linked to this proposal."""
+    proposal = db.query(ProposalModel).filter_by(id=proposal_id).first()
+    if not proposal:
+        raise HTTPException(404, f"Proposal '{proposal_id}' not found.")
+
+    from app.tools.registry import tool_registry
+    result = await tool_registry.execute(
+        tool_name="n8n_fetch_issues",
+        input_data={
+            "proposal_id": proposal_id,
+            "decision":    proposal.decision or "",
+        },
+        proposal_id=proposal_id,
+        agent_name="api",
+    )
+    return {
+        "proposal_id":         proposal_id,
+        "confluence_page_url": proposal.confluence_page_url or "",
+        "issues": result.get("issues", []),
+        "stub":   result.get("stub", False),
+        "error":  result.get("error"),
+    }
+
+
 @router.get("")
 def list_proposals(
     status: str | None = None,
@@ -121,7 +208,6 @@ def list_proposals(
             "proposer":   p.proposer,
             "status":     p.status,
             "decision":   p.decision,
-            "cost_usd":   p.total_cost_usd,
             "created_at": p.created_at.isoformat() if p.created_at else None,
         }
         for p in proposals
