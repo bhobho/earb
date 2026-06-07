@@ -30,6 +30,7 @@ services:
       - N8N_BASIC_AUTH_ACTIVE=false
       - EXECUTIONS_PROCESS=main
       - N8N_ALLOW_ENVIRONMENT_VAR_USAGE=true
+      - N8N_RUNNERS_ENABLED=false
       - WIKI_BASE_URL=http://host.docker.internal:3090
       - WIKI_API_TOKEN=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJhcGkiOjIsImdycCI6MSwiaWF0IjoxNzgwODE2OTI2LCJleHAiOjIwOTYxNzY5MjYsImF1ZCI6InVybjp3aWtpLmpzIiwiaXNzIjoidXJuOndpa2kuanMifQ.FPQp5q0i7VLsry814wJjn7bVGLi5dIDFos2_LcyKpZ31nuU7gQUdLSlWQ0mdNhWUyfUI-toknhOWCp14xQ8Koh6t1-4puOUXxDgSf-t7WqG-hZn_Rija9sMnAMRt7ef1lQRi2P5IHPBeMhRokFjhQvzfQ0E_S49MLQ6nxs1ciwxOwTa3iP204qdH0UnXk7Mk0ERxtArTibYgdR43_dPSQDj-IH8bKNw1qrVP3-dsVzD_ywaMdGrc92w0br25Uygvd-ou8VDCivbeJ5dPG_TDeEGbO4sPzqo4_z7GtpVl8HPDISpSM8sJQc4OHYEiNBUFT6uDgU4LiX7OmUITZsg5Tg
     extra_hosts:
